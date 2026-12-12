@@ -8,7 +8,7 @@
 4. 执行获授权的本机安装，逐文件比对安装内容；保留原有服务配置及恢复包。测试生成或改变候选时重建受影响产物。
 5. 获授权发布时创建 `v<version>` annotated tag 和 Release，上传标准、Azure、Mistral、统一 Roboflow、OpenDocRouter 五个包及 SHA256 清单，下载后核对字节。
 6. 公开下载确认成功后更新标准 `appcast.json` 的顶部版本、URL、SHA、identifier 和毫秒时间戳。精简包当前手动更新。
-7. 回读远端 SHA、CI、Release latest/draft/prerelease 和更新源。已发布 tag 不移动，不覆盖旧资产来发布不同内容。
+7. 回读远端 SHA、CI、Release latest/draft/prerelease 和更新源。用旧标准包内 `info.json` 的 `appcast` 校验升级路径：identifier 不变、版本递增、最低 Bob 版本兼容，且下载 URL、SHA256 与公开包一致。已发布 tag 不移动，不覆盖旧资产来发布不同内容。
 
 回滚：源码可通过追加 revert 提交恢复；本机可重新安装对应旧包。已经公开下载的版本无法召回，应修正后递增版本。保留历史 Release 与更新源条目。
 
@@ -185,7 +185,9 @@
 - 公开下载校验首次在父目录执行 `shasum -a 256 -c "$download/ocr/SHA256SUMS"`，因清单只含 basename 而报多个 `No such file or directory`；改为分别 `cd` 到 `ocr`/`translation` 目录后校验。预防：校验清单的工作目录必须与生成清单时一致。
 - `gh release view ... --json ...,isLatest,...` 返回 `Unknown JSON field: "isLatest"`；改用支持的 Release 字段，并以 `gh api repos/<repo>/releases/latest` 验证 latest。预防：脚本只使用当前 CLI 明确支持的字段，latest 单独走 REST。
 - 发布后追加 README/SOP 记录时，仓库 `main` 已从带版本 tag 的提交快进到文档提交；因此 `main` 头不再等于发布 tag，但 tag、Release 和包 provenance 仍固定在发布提交。预防：验收必须同时记录 `tag^{} → Release.target_commitish` 与当前 `main`，不把文档后续提交误当成包提交或移动 tag。
-- 公开发布闭环后的后续 README/SOP 更新尚未提交；当前工作树仅含这两份文档的本地修改，Release 资产和已发布 tag 不受影响。下一次若要保留公开文档修正，应先单独提交/推送文档，再复核主分支 CI；不能把带未提交工作树的状态报告为 clean。
+- `git diff --name-only v0.6.8 3576dcb` 仅有 README 与本 SOP，文档提交的 CI `49016821162` 两项通过。`git status --porcelain` 只作现场检查，不把提交前的临时状态写进发布结论。
+- 下载前直接 `mkdir "$download/ocr"` 报 `No such file or directory`，原因是上级目录不存在。先创建独立下载根，再创建子目录，使用 `(cd "$download/ocr" && shasum -a 256 -c SHA256SUMS)` 校验。`ps ... | awk` 遇 `multibyte conversion failure` 时只对进程过滤使用 `LC_ALL=C`，不输出进程参数。
+- `gh run list --json jobs` 报 `Unknown JSON field: "jobs"`，列表不提供作业详情；先获取 `databaseId`，再用 `gh run view <id> --json headSha,status,conclusion,jobs` 核对。将 `gh` JSON 通过进程替换喂给 `python3 -` 时，脚本会占用标准输入，导致 JSON 的 `true` 被当成 Python 名称；将 JSON 先写入隔离文件再解析。
 
 ## 0.6.8 发布完成记录
 
