@@ -181,3 +181,13 @@
 
 - 预检曾用 zsh 的 `set -- $spec` 拆分两个仓库/标签，因未设置的第二参数触发 `parameter not set`；改为逐仓库显式变量后完成远端 tag/Release 空碰撞检查。预防：发布脚本使用 Bash 数组或显式 `repo`/`tag` 赋值，不依赖 zsh 未引用拆词。
 - 远端基线记录首次把仓库名拼进 jq 表达式，`gh api` 返回 `failed to parse jq expression`；改为先用固定 `.object.sha` 读取再由 shell 输出仓库名。预防：不要把未经转义的 shell 变量拼入 jq 程序，优先使用固定字段和外部格式化。
+- 发布暂存预检首次用集合写入 JSON 清单，`json.dumps` 返回 `TypeError: Object of type set is not JSON serializable`；改为排序后的列表，并重新执行包 allowlist、ZIP 路径、symlink、疑似密钥和 SHA256 检查。预防：清单落盘前将集合显式规范化为排序列表。
+- 公开下载校验首次在父目录执行 `shasum -a 256 -c "$download/ocr/SHA256SUMS"`，因清单只含 basename 而报多个 `No such file or directory`；改为分别 `cd` 到 `ocr`/`translation` 目录后校验。预防：校验清单的工作目录必须与生成清单时一致。
+- `gh release view ... --json ...,isLatest,...` 返回 `Unknown JSON field: "isLatest"`；改用支持的 Release 字段，并以 `gh api repos/<repo>/releases/latest` 验证 latest。预防：脚本只使用当前 CLI 明确支持的字段，latest 单独走 REST。
+
+## 0.6.8 发布完成记录
+
+- 最终提交与 annotated tag：`f42130d1761fa531d4f57168a8f7f972eb4032c9` / `v0.6.8`；`main` 已从 `2577e5d0ca5763a2e57a1a379f66a1e4dc547c28` 快进。GitHub Actions run `49010972415` 的 `verify`、`jscore` 均 `completed/success`。
+- GitHub Release：<https://github.com/GravityPoet/Open-LLM-OCR/releases/tag/v0.6.8>；已发布且为 latest，包含标准、Azure、Mistral、统一 Roboflow、OpenDocRouter 五个包和 `SHA256SUMS`。标准包 SHA256：`c3812181a78129eedcf3af7ebead02bf70f23364f37bfd4310e00d14082e1f6f`。
+- 发布后从公开下载地址逐包核对大小、GitHub `sha256:` digest、SHA256、ZIP 完整性、版本 `0.6.8`、identifier、路径安全和无 symlink；公开 `appcast.json` 顶部已核对版本、identifier、Release URL 和 SHA256。
+- Bob 1.22.0 实机安装目录已确认 0.6.8，17 个文件与候选标准包逐字节一致；原 0.6.7 回退包和安装前快照保留。未使用真实密钥上传截图，真实云端 OCR 质量、最终窗口/剪贴板和速度仍不在本轮证据内。
