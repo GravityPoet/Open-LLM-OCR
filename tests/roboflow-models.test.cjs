@@ -35,7 +35,7 @@ for (const [model, endpoint, ppVersion] of models) {
     } else {
       assert.equal(r.body.model_id, model);
       assert.equal(r.body.max_new_tokens, 2048);
-      assert.equal(r.body.prompt, model === "glm-ocr" ? "OCR" : p.module("config").defaultPrompt);
+      assert.equal(r.body.prompt, model === "glm-ocr" ? "OCR" : p.module("config").roboflowPrompt);
       if (model.startsWith("qwen3_5-")) assert.equal(r.body.enable_thinking, false);
     }
   });

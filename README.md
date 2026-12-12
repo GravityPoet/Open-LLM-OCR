@@ -1,5 +1,11 @@
 # Open-LLM-OCR
 
+## 0.6.8 截图逐行与 Haiku 速度（Bob 1.20+）
+
+- 「翻译 → 服务 → 文本识别」和「OCR → 服务」是两套配置。选择“视觉大模型 API”，在第 ③ 组调整。默认**原图保真**要求逐行并保留缩进、空行、重复项；**智能阅读**仅要求合并文章段内软换行；**结构化排版**按空行分区、每行一段，向 Bob 返回 [regionInfos](https://bobtranslate.com/plugin/object/ocrresult.html)，不虚构坐标。连续空行在结构化模式下只代表一次分区。若模型已合行，不按空格猜拆。
+- OpenRouter 标准 `/api/v1` Chat 接口 + `anthropic/claude-haiku-5.5` + 内置指令：**均衡**用 `reasoning.effort: low`；**极速**关闭思考并按低延迟排序；**高精度**不传思考或路由参数。只发一次请求，不降低清晰度、不改超时或工作区隐私策略。速度与识别质量须用同图实测，低延迟排序并不保证整图最快。[模型说明](https://openrouter.ai/docs/cookbook/evaluate-and-optimize/model-migrations/claude-5-5#claude-haiku-55) · [路由说明](https://openrouter.ai/docs/guides/routing/provider-selection)
+- 修复完整 HTML 表格移位、Markdown 表格误删段落空行和错误转换表外管道符。保留代码围栏内的字面标签；独立文本块之间补必要换行，识别 Unicode 行分隔符。自定义指令优先，结果不做表格格式转换；清空指令可恢复内置模板。旧版默认指令在请求时迁移，不改写用户配置。
+
 ## 0.6.7 OpenDocRouter OCR 纯文字、UI 标签与坐标修复（Bob 1.20+）
 
 - OpenDocRouter 视觉解析模型可能把图片、头像和图标生成 `[Figure: ...]`、`[图片：...]` 或 `[Icon]` 描述；插件现在在交给 Bob 前移除这些生成的非文字占位符，只保留实际可见文字。
@@ -126,9 +132,9 @@ Computer Vision、Translator 与 Document Intelligence 是不同 API。Key 看�
 
 - 选择“视觉大模型 API”，填写 Base URL、API Key 和支持图像的模型名。
 - 协议选择 Chat、Responses、Gemini 或 Claude；完整接口地址优先。
-- OpenRouter `deepseek/deepseek-v4.1-flash-1017` 与 Fireworks `accounts/fireworks/models/deepseek-v4p1-flash-1017` 在默认 OCR 指令下使用各自已验证的关闭思考参数；自定义指令及其他模型不被修改思考设置。
+- OpenRouter `deepseek/deepseek-v4.1-flash-1017` 与 Fireworks `accounts/fireworks/models/deepseek-v4p1-flash-1017` 在默认 OCR 指令下使用各自已验证的关闭思考参数。OpenRouter Haiku 5.5 的三种速度模式见上。自定义指令不调节思考。
 - 默认指令按阅读顺序逐字转录，不翻译、纠错、润色或补全；保留符号、代码缩进和段落，表格按行使用制表符分列。相似符号仍可能误识别，提示词不保证逐字符准确。
-- 两个历史默认识别指令自动升级；真正的自定义指令保留。PaddleOCR-VL 默认仍发送官方 `OCR:`，自定义 Table / Formula 等任务提示不被替换。
+- 历史默认识别指令自动升级；真正的自定义指令保留。PaddleOCR-VL 默认仍发送官方 `OCR:`，自定义 Table / Formula 等任务提示不被替换。
 - 空白结果按 Bob 接口返回“未识别到文字”，不会生成空字符串引号或说明文字。Roboflow 自定义 Workflow 的内部提示词由其工作流模型步骤配置。
 - Bob OCR 结果接口一次完成，不提供翻译插件那样的逐字刷新。网络流式接收不能冒充 Bob OCR 流式展示。
 
@@ -156,6 +162,8 @@ swift tests/jscore-smoke.swift .  # macOS JavaScriptCore
 
 ## English
 
+0.6.8 local candidate: visual OCR defaults to faithful rows. Reading mode asks the model to join soft wraps; structured mode sends one paragraph per row and splits regions at blank lines, without coordinates. With stock prompts on OpenRouter Haiku 5.5 Chat, balanced requests low effort, fast disables thinking and favors low latency, and quality keeps the provider default. No extra inference call. Real-world speed and layout depend on the provider and Bob.
+
 Version 0.6.2 converts complete OpenDocRouter HTML tables to tab-separated text in their original position before splitting lines. It removes generated code fences while preserving indentation, tabs, comments, and literal HTML inside code. Multiple tables and surrounding paragraphs keep their order. This is a local response-formatting fix: models, credentials, request parameters, billing, and inference-call counts are unchanged. Similar-character recognition errors can still occur upstream.
 
 Version 0.6.1 isolates Azure Document Intelligence and Mistral native OCR from unrelated vision-prompt, image-detail, and protocol settings; the form labels distinguish shared cloud connection fields from vision-only controls.
@@ -167,7 +175,7 @@ On the same two synthetic images with three trials each, PP-OCR Medium preserved
 
 Version 0.6.0 keeps one Roboflow entry and one Private API Key. The model menu defaults to GLM-OCR and also supports PP-OCR Small/Tiny/Medium, Qwen3-VL 2B, and Qwen3.5 0.8B/2B/4B through their native endpoints. Custom Workflows remain an option in the same menu. Base64 screenshots and output extraction are automatic; no companion app is required. Legacy Workflow IDs remain stored; after upgrading, choose Custom Workflow to keep using one. The new menu defaults to GLM-OCR.
 
-For the default transcription instruction, the verified OpenRouter and Fireworks DeepSeek V4.1 Flash 1017 routes disable optional reasoning without changing image detail or output limits. Custom instructions and unverified models retain provider defaults; other models retain their original request parameters.
+For the default transcription instruction, the verified OpenRouter and Fireworks DeepSeek V4.1 Flash 1017 routes disable optional reasoning without changing image detail or output limits. Custom instructions retain provider reasoning defaults.
 
 The general vision prompt now asks for verbatim transcription, preserves punctuation and indentation, prohibits correction and invented content, and separates table columns with tabs. Old stock prompts upgrade automatically; custom instructions remain intact. Dedicated OCR tasks retain their own request formats. Similar-looking characters may still be misread; these instructions do not guarantee exact transcription. Roboflow-managed provider models can still require an eligible plan or a provider key in the Workflow editor; the plugin never changes billing or retries inference automatically.
 

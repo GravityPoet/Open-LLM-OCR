@@ -78,7 +78,8 @@ p.ocr(
     pixelHeight: 300,
   },
   (payload) => {
-    const text = payload.result?.texts.map((t) => t.text).join("\n") || "";
+    const rows = payload.result ? p.module("result").textRows(payload.result) : [];
+    const text = rows.map((t) => t.text).join("\n");
     const passed =
       text.includes("AZURE OCR TEST 123") &&
       text.includes("42.50 EUR") &&
@@ -89,8 +90,8 @@ p.ocr(
         elapsed_ms: Date.now() - started,
         passed,
         requests,
-        lines: payload.result?.texts.length,
-        boxes: payload.result?.texts.filter((t) => t.boundingBox).length,
+        lines: rows.length,
+        boxes: rows.filter((t) => t.boundingBox).length,
         sample_text: text.slice(0, 800),
         error: payload.error?.message,
       }),

@@ -54,7 +54,25 @@ $http.request=function(r){check(service.bounding()===true);r.handler({response:{
 service.ocr({image:png},function(p){check(p.result.texts[0].boundingBox.points[0].x===.1);});
 $http.request=function(r){r.handler({response:{statusCode:200},data:{status:'completed',pages:[{status:'ok',markdown:'```html\n    <table><tr><td>code</td></tr></table>\n```'}]}});};
 service.ocr({image:png},function(p){check(p.result.texts[0].text==='    <table><tr><td>code</td></tr></table>');});
-if(passed!==43)throw Error('Expected 43 assertions; got '+passed);
+$option={serviceMode:'providerCloud',cloudBaseUrl:'https://openrouter.ai/api/v1',cloudApiKey:'fixture-key',cloudModel:'anthropic/claude-haiku-5.5'};
+var haikuCalls=0;
+$http.request=function(r){
+  haikuCalls++;
+  if(haikuCalls===1) check(r.body.reasoning.effort==='low' && !r.body.provider);
+  else check(r.body.reasoning.enabled===false && r.body.provider.sort==='latency');
+  r.handler({response:{statusCode:200},data:{choices:[{finish_reason:'stop',message:{content:[
+    {type:'text',text:'OCR\u2028123'}, {type:'text',text:'标题<table><tr><td>甲</td><td>2</td></tr></table>\n\n    end'}
+  ]}}]}});
+};
+service.ocr({image:png},function(p){check(p.result.texts.map(function(t){return t.text;}).join('\n')==='OCR\n123\n标题\n甲\t2\n\n    end');});
+$option.cloudLayout='structured';$option.haikuSpeed='fast';
+service.ocr({image:png},function(p){
+  check(!p.result.texts && p.result.regionInfos.length===2 && !service.bounding());
+  check(p.result.regionInfos[0].paragraphInfos[3].texts[0].text==='甲\t2');
+});
+service.validate(function(p){check(p.result===true);});
+check(haikuCalls===3);
+if(passed!==51)throw Error('Expected 51 assertions; got '+passed);
 """#)
 if failed {exit(1)}
-print("JavaScriptCore 通过：模型协议、Azure、Mistral、本地、Roboflow 8 个原生选项、DeepSeek 优化、PP-OCR 与 OpenDocRouter 坐标、表格与代码保真，共 43 项。")
+print("JavaScriptCore 通过：模型协议、Azure、Mistral、本地、Roboflow、DeepSeek、Haiku 速度与结构化排版、PP-OCR 与 OpenDocRouter 坐标、表格与代码保真，共 51 项。")

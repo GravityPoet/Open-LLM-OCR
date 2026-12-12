@@ -168,3 +168,16 @@
 
 - 真实 Bob 日志确认 OCR 输出本身含 `<button>Previous</button> <button>Next</button>`；0.6.7 在 OpenDocRouter 结果层剥离常见 UI 包装标签，保留可见按钮文字。表格和代码 HTML 不进入该清理规则。
 - 追加回归覆盖 OCR 普通行 UI 标签、代码围栏字面 HTML、图片描述、布局坐标和翻译插件的 CPA HTML 兜底；不得只验证翻译插件而漏掉 OCR 服务链。
+
+## 0.6.8 发布范围与门禁
+
+- 通用视觉 OCR 默认要求每个可见行独占一行；增加“原图保真 / 智能阅读 / 结构化排版”三种模式。结构化模式只按空行建立 `regionInfos`，不虚构坐标。
+- 修复完整 HTML 表格移位、Markdown 表格误改表外管道符和空行、代码中的字面 HTML、独立文本块粘连及 Unicode 行分隔符；自定义指令不被自动替换。
+- OpenRouter 标准 Chat 的 Claude Haiku 5.5 内置提示支持 `balanced`（low）、`fast`（关闭思考并 latency 路由）和 `quality`（服务端默认）；不降低图像清晰度、不增加请求。
+- 本地门禁：131 个 Node、10 个 Python、51 项 JavaScriptCore；安装包离线对照覆盖 10 个场景，原版 4/10、候选 10/10；6 张合成图 × 9 组选项共 54 次模拟请求通过。Bob 1.22.0 已实机安装 0.6.8，17 个文件逐字节一致；未做真实云端截图验收。
+- 候选标准包 SHA256：`c3812181a78129eedcf3af7ebead02bf70f23364f37bfd4310e00d14082e1f6f`。发布前仍须以最终提交重新构建五包、核对 CI、Release 资产和公开 appcast。
+
+## 2026-12-12 发布执行记录
+
+- 预检曾用 zsh 的 `set -- $spec` 拆分两个仓库/标签，因未设置的第二参数触发 `parameter not set`；改为逐仓库显式变量后完成远端 tag/Release 空碰撞检查。预防：发布脚本使用 Bash 数组或显式 `repo`/`tag` 赋值，不依赖 zsh 未引用拆词。
+- 远端基线记录首次把仓库名拼进 jq 表达式，`gh api` 返回 `failed to parse jq expression`；改为先用固定 `.object.sha` 读取再由 shell 输出仓库名。预防：不要把未经转义的 shell 变量拼入 jq 程序，优先使用固定字段和外部格式化。

@@ -2,6 +2,14 @@
   "identifier": "io.github.gravitypoet.jk.llm.ocr",
   "versions": [
     {
+      "version": "0.6.8",
+      "desc": "0.6.8：通用视觉 OCR 默认逐行保真，修复多表格、Markdown 管道符、Unicode 换行和代码字面 HTML；Haiku 5.5 增加均衡、极速和高精度模式。",
+      "sha256": "c3812181a78129eedcf3af7ebead02bf70f23364f37bfd4310e00d14082e1f6f",
+      "url": "https://github.com/GravityPoet/Open-LLM-OCR/releases/download/v0.6.8/Open-LLM-OCR.bobplugin",
+      "minBobVersion": "1.20.0",
+      "timestamp": 1797076918000
+    },
+    {
       "version": "0.6.7",
       "desc": "0.6.7：清理 OpenDocRouter OCR 误生成的 UI HTML 标签，保留按钮文字、代码、表格与原图翻译坐标。",
       "sha256": "cc958f21985489506dc45d2ee2200c507981d603b28cfe61c908ab60861246e4",
