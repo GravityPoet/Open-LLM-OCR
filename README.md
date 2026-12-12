@@ -162,7 +162,7 @@ swift tests/jscore-smoke.swift .  # macOS JavaScriptCore
 
 ## English
 
-0.6.8 local candidate: visual OCR defaults to faithful rows. Reading mode asks the model to join soft wraps; structured mode sends one paragraph per row and splits regions at blank lines, without coordinates. With stock prompts on OpenRouter Haiku 5.5 Chat, balanced requests low effort, fast disables thinking and favors low latency, and quality keeps the provider default. No extra inference call. Real-world speed and layout depend on the provider and Bob.
+Version 0.6.8 defaults visual OCR to faithful rows. Reading mode asks the model to join soft wraps; structured mode sends one paragraph per row and splits regions at blank lines, without coordinates. With stock prompts on OpenRouter Haiku 5.5 Chat, balanced requests low effort, fast disables thinking and favors low latency, and quality keeps the provider default. No extra inference call. Real-world speed and layout depend on the provider and Bob.
 
 Version 0.6.2 converts complete OpenDocRouter HTML tables to tab-separated text in their original position before splitting lines. It removes generated code fences while preserving indentation, tabs, comments, and literal HTML inside code. Multiple tables and surrounding paragraphs keep their order. This is a local response-formatting fix: models, credentials, request parameters, billing, and inference-call counts are unchanged. Similar-character recognition errors can still occur upstream.
 

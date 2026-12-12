@@ -184,6 +184,8 @@
 - 发布暂存预检首次用集合写入 JSON 清单，`json.dumps` 返回 `TypeError: Object of type set is not JSON serializable`；改为排序后的列表，并重新执行包 allowlist、ZIP 路径、symlink、疑似密钥和 SHA256 检查。预防：清单落盘前将集合显式规范化为排序列表。
 - 公开下载校验首次在父目录执行 `shasum -a 256 -c "$download/ocr/SHA256SUMS"`，因清单只含 basename 而报多个 `No such file or directory`；改为分别 `cd` 到 `ocr`/`translation` 目录后校验。预防：校验清单的工作目录必须与生成清单时一致。
 - `gh release view ... --json ...,isLatest,...` 返回 `Unknown JSON field: "isLatest"`；改用支持的 Release 字段，并以 `gh api repos/<repo>/releases/latest` 验证 latest。预防：脚本只使用当前 CLI 明确支持的字段，latest 单独走 REST。
+- 发布后追加 README/SOP 记录时，仓库 `main` 已从带版本 tag 的提交快进到文档提交；因此 `main` 头不再等于发布 tag，但 tag、Release 和包 provenance 仍固定在发布提交。预防：验收必须同时记录 `tag^{} → Release.target_commitish` 与当前 `main`，不把文档后续提交误当成包提交或移动 tag。
+- 公开发布闭环后的后续 README/SOP 更新尚未提交；当前工作树仅含这两份文档的本地修改，Release 资产和已发布 tag 不受影响。下一次若要保留公开文档修正，应先单独提交/推送文档，再复核主分支 CI；不能把带未提交工作树的状态报告为 clean。
 
 ## 0.6.8 发布完成记录
 
