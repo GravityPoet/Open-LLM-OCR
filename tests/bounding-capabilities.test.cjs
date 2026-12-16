@@ -9,7 +9,9 @@ function capable(options) {
 test("coordinate-capable OCR modes declare original-image support", () => {
   assert.equal(capable({ serviceMode: "azure", cloudApiKey: "fixture-key" }), true);
   assert.equal(capable({ serviceMode: "local" }), true);
-  assert.equal(capable({ serviceMode: "openDocRouter", openDocRouterApiKey: "fixture-key" }), true);
+  assert.equal(capable({ serviceMode: "openDocRouter", openDocRouterApiKey: "old-key" }), false);
+  assert.equal(capable({ serviceMode: "openDocRouter", llamaParseApiKey: "fixture-key" }), true);
+  assert.equal(capable({ serviceMode: "llamaParse", llamaParseApiKey: "fixture-key" }), true);
   assert.equal(capable({ serviceMode: "mistral", cloudApiKey: "fixture-key", mistralModel: "mistral-ocr-latest" }), true);
   assert.equal(capable({ serviceMode: "mistral", cloudApiKey: "fixture-key", mistralModel: "mistral-ocr-4-1" }), true);
   assert.equal(capable({ serviceMode: "roboflow", roboflowApiKey: "fixture-key", roboflowModel: "pp-ocr-medium" }), true);

@@ -1,5 +1,12 @@
 # Open-LLM-OCR
 
+## 0.7.0 开发版 · LlamaParse 与按模型调速
+
+**从 OpenDocRouter 升级需要新密钥。** 旧服务选项对应 LlamaParse，不沿用旧密钥、模型或自定义地址。尚未取得新密钥时，先保留旧安装包，或选用其他已配置的服务。发布前，Releases 与自动更新仍指向上一个公开版本。
+
+- 日常截图默认均衡；纯文字可选快速，扫描件与多栏表格可选精细。保留原图，优先读取结构化文字、表格和坐标。每次只上传一次，不自动升档、重传或切换供应商。
+- 视觉模型使用通用「识别速度」菜单，保留原选择。内置指令下，Ember 1.1 在快速和均衡模式均使用 `low`，不发送关闭思考；「跟随模型」、自定义指令和未知模型不强设思考。OpenRouter 的低延迟路由只用于适配的快速模式，不保证实际耗时。
+
 ## 0.6.8 截图逐行与 Haiku 速度（Bob 1.20+）
 
 - 「翻译 → 服务 → 文本识别」和「OCR → 服务」是两套配置。选择“视觉大模型 API”，在第 ③ 组调整。默认**原图保真**要求逐行并保留缩进、空行、重复项；**智能阅读**仅要求合并文章段内软换行；**结构化排版**按空行分区、每行一段，向 Bob 返回 [regionInfos](https://bobtranslate.com/plugin/object/ocrresult.html)，不虚构坐标。连续空行在结构化模式下只代表一次分区。若模型已合行，不按空格猜拆。
@@ -20,7 +27,7 @@
 - OpenDocRouter 请求启用 `layout=true`，解析官方 `layout.elements` 的行范围和 boxes；这会增加少量响应数据和布局费用。
 - GLM-OCR、通用视觉模型、Qwen 和自定义 Workflow 仍只返回文字，不声明坐标能力，避免原图译文覆盖错位。
 
-Bob 图片识别插件：本地 PaddleOCR、视觉大模型、微软 Document Intelligence、Mistral OCR、Roboflow OCR、OpenDocRouter OCR 和百度异步 OCR。插件免费，云端费用与权限由服务商决定。
+Bob 图片识别插件：本地 PaddleOCR、视觉大模型、微软 Document Intelligence、Mistral OCR、Roboflow OCR、LlamaParse 和百度异步 OCR。插件免费，云端费用与权限由服务商决定。
 
 ## 0.6.2 OpenDocRouter 表格与代码
 
@@ -77,7 +84,7 @@ Bob 图片识别插件：本地 PaddleOCR、视觉大模型、微软 Document In
 | `Open-LLM-OCR-Azure.bobplugin`         | 只用微软                   | Endpoint、Key、总超时三个字段     |
 | `Open-LLM-OCR-Mistral.bobplugin`       | 只用 Mistral               | 接口地址、Key、模型、超时         |
 | `Open-LLM-OCR-Roboflow-Workflow.bobplugin` | 只用 Roboflow OCR | 模型下拉框、Private Key、可选 Workflow ID、超时 |
-| `Open-LLM-OCR-OpenDocRouter.bobplugin` | 只用 OpenDocRouter OCR     | Endpoint、API Key、最大页数       |
+| `Open-LLM-OCR-LlamaParse.bobplugin` | 只用 LlamaParse（沿用旧精简包 ID） | 新 API Key、档位、缓存、PDF 页数、超时 |
 
 请从 [GitHub Releases 最新版本](https://github.com/GravityPoet/Open-LLM-OCR/releases/latest) 的资产列表选择对应包。仓库根目录中的 `.bobplugin` 是开发构建产物，版本更新时会变化，不作为长期下载入口。
 
@@ -85,7 +92,7 @@ Bob 图片识别插件：本地 PaddleOCR、视觉大模型、微软 Document In
 
 ## 当前服务与设置布局
 
-Bob 的第三方插件设置目前只支持静态输入框和菜单，没有按“识别服务”自动折叠或隐藏字段的条件显示能力。0.4.1 已按供应商连续分组，并把服务选择顺序调整为：OpenDocRouter、Roboflow、云端视觉模型/微软/Mistral、本地。每组字段带有统一编号，选中服务后只填写对应的一组；未自定义服务名称时，Bob 会显示当前供应商提示名；用户手动改过的服务名称会保留。插件每次只调用当前选中的一个服务，不会因为其他密钥已填写而同时调用其他供应商；如果只使用一家供应商，优先使用对应的精简安装包。
+Bob 使用静态表单。先选择服务，再填写对应编号的字段：① LlamaParse，② Roboflow，③ 云端视觉模型/微软/Mistral，或本地服务。手动设置的服务名称不会自动改名；只调用当前选中的服务。只用一家时可选对应精简包。
 
 ## 配置
 
@@ -124,15 +131,19 @@ Computer Vision、Translator 与 Document Intelligence 是不同 API。Key 看�
 
 如果 Workflow 的 `model` 步骤返回 HTTP 403，即使 Private API Key 有效、可读取工作区，也可能是内部模型授权被拒绝。实测 Roboflow 的 OpenAI 代理会在工作区不满足套餐要求时返回 “Roboflow-managed OpenAI API keys are only available to workspaces on a paid plan”。拥有赠送 credits 不等于已开放这个托管模型通道。可在 Roboflow 的 Workflow 编辑器为模型步骤配置自己的 OpenAI Key，或使用符合平台要求的付费工作区。插件不自动改变计费方式，也不自动重试此类失败。
 
-### OpenDocRouter OCR
+### LlamaParse
 
-选择“OpenDocRouter OCR”，填写 `https://www.opendocrouter.ai` 和 API Key。插件调用 `/v1/parse`，默认 `llamaindex/ocria-1`，可在设置中替换模型名称，固定使用 `mode=sync`、`cache=false`、`layout=true`；图片直接 Base64 发送，PDF 使用 `application/pdf` 并按“最大页数”发送 `pages: "1-N"`。
+1. 从 [Llama Cloud](https://cloud.llamaindex.ai/) 获取 API Key。优惠码只在平台兑换，不是 API Key。不要把密钥写进脚本、截图或问题报告。
+2. 在「OCR → 服务」和「翻译 → 服务 → 文本识别」中，分别检查要用的服务；选择 LlamaParse，填入第 ① 组的新密钥。原图翻译还需单独选中该 OCR 服务。验证将发送内置样图，可能消耗额度。
+3. [档位](https://developers.llamaindex.ai/llamaparse/parse/guides/tiers/)：`fast` 简单文本、`cost_effective` 日常、`agentic` 多栏表格、`agentic_plus` 复杂文档。PDF 仅在宿主传入 PDF 数据时生效，默认最多前 50 页（1–200）。耗时长时可调高总超时；本地取消不代表云端撤销计费。
+
+上传到 `api.cloud.llamaindex.ai`。默认每次重新解析；启用「允许复用」后，48 小时内相同文件和配置可复用，仍需上传。**关闭复用不意味着零留存**。按[官方留存说明](https://developers.llamaindex.ai/llamaparse/general/data_retention/)，Parse 原文件保留 48 小时，任务结果期限未公布。敏感材料优先用本地服务。插件不会迁移旧平台历史文件或余额。
 
 ### 视觉大模型
 
 - 选择“视觉大模型 API”，填写 Base URL、API Key 和支持图像的模型名。
 - 协议选择 Chat、Responses、Gemini 或 Claude；完整接口地址优先。
-- OpenRouter `deepseek/deepseek-v4.1-flash-1017` 与 Fireworks `accounts/fireworks/models/deepseek-v4p1-flash-1017` 在默认 OCR 指令下使用各自已验证的关闭思考参数。OpenRouter Haiku 5.5 的三种速度模式见上。自定义指令不调节思考。
+- 在内置指令的快速或均衡模式下，指定的 OpenRouter / Fireworks DeepSeek V4.1 Flash 1017 路线保留原调优。OpenRouter Haiku 5.5 Chat 仅快速模式关闭思考，均衡用 `low`；[Ember 1.1](https://dev.meta.ai/docs/reasoning) 不支持关闭，始终遵守上述适配规则。
 - 默认指令按阅读顺序逐字转录，不翻译、纠错、润色或补全；保留符号、代码缩进和段落，表格按行使用制表符分列。相似符号仍可能误识别，提示词不保证逐字符准确。
 - 历史默认识别指令自动升级；真正的自定义指令保留。PaddleOCR-VL 默认仍发送官方 `OCR:`，自定义 Table / Formula 等任务提示不被替换。
 - 空白结果按 Bob 接口返回“未识别到文字”，不会生成空字符串引号或说明文字。Roboflow 自定义 Workflow 的内部提示词由其工作流模型步骤配置。
@@ -161,6 +172,8 @@ swift tests/jscore-smoke.swift .  # macOS JavaScriptCore
 `main.js` 只暴露 Bob 入口；`lib/` 按配置、生命周期、图片、结果与服务商分工。归档可重复构建，`--check` 比对源码与包字节。测试不使用真实凭据；`scripts/live-smoke.cjs` 只有在显式从 stdin 提供配置后才发送合成图片。
 
 ## English
+
+Development version 0.7.0 replaces OpenDocRouter with LlamaParse v2. A **new Llama Cloud API key** is required; old credentials and endpoints are never forwarded. The default tier is `cost_effective`. Source uploads are retained for 48 hours; disabling cache does not guarantee deletion of results. The vision speed control now follows model capabilities; Ember 1.1 never receives a reasoning-disable flag. No automatic tier escalation or re-upload.
 
 Version 0.6.8 defaults visual OCR to faithful rows. Reading mode asks the model to join soft wraps; structured mode sends one paragraph per row and splits regions at blank lines, without coordinates. With stock prompts on OpenRouter Haiku 5.5 Chat, balanced requests low effort, fast disables thinking and favors low latency, and quality keeps the provider default. No extra inference call. Real-world speed and layout depend on the provider and Bob.
 

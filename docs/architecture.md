@@ -31,10 +31,10 @@
 
 ## OCR 设置布局（0.4.4）
 
-Bob schema 没有条件显示或折叠组。标准 OCR 插件按供应商连续排序：OpenDocRouter、Roboflow、云端视觉模型/微软/Mistral、本地；标题使用供应商编号帮助用户识别字段归属。精简包继续提供单供应商设置入口。
+Bob schema 没有条件显示或折叠组。标准 OCR 插件按供应商连续排序：LlamaParse、Roboflow、云端视觉模型/微软/Mistral、本地；标题使用供应商编号帮助用户识别字段归属。精简包继续提供单供应商设置入口。
 
 
-当前服务名称使用 Bob `isKeyOption` 的动态默认名称映射，未自定义时显示 OpenDocRouter、Roboflow、本地、Azure、Mistral、视觉模型或百度；用户手动改名会保留。运行时只读取当前 `serviceMode` 对应的一组配置。
+服务名称使用 Bob `isKeyOption` 的动态默认名称映射，手动改名会保留。`openDocRouter` 仅为已持久化的菜单值和精简包后缀，运行时解析为 `llamaParse`，旧密钥不参与鉴权。`haikuSpeed` 仅作存储键，实际由当前模型与协议选择参数。
 
 
 标准 manifest 已隐藏百度官方异步 OCR 入口，运行代码保留 cloudAsync 旧配置兼容读取。

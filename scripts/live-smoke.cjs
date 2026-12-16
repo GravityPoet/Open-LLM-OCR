@@ -11,10 +11,16 @@ const p = load(
       const began = Date.now();
       const abort = new AbortController();
       const sub = r.cancelSignal?.subscribe(() => abort.abort());
+      let body;
+      if (r.files) {
+        body = new FormData();
+        for (const [key, value] of Object.entries(r.body)) body.append(key, value);
+        for (const f of r.files) body.append(f.name, new Blob([f.data.bytes], {type: f['content-type']}), f.filename);
+      } else if (r.body) body = JSON.stringify(r.body);
       fetch(r.url, {
         method: r.method,
         headers: r.header,
-        body: r.body ? JSON.stringify(r.body) : undefined,
+        body,
         redirect: "error",
         signal: AbortSignal.any([
           abort.signal,
@@ -83,7 +89,7 @@ p.ocr(
     const passed =
       text.includes("AZURE OCR TEST 123") &&
       text.includes("42.50 EUR") &&
-      text.includes("Open-LLM-OCR 2026");
+      text.includes("JK-LLM-OCR 2026");
     console.log(
       JSON.stringify({
         mode: options.serviceMode,
@@ -92,8 +98,8 @@ p.ocr(
         requests,
         lines: rows.length,
         boxes: rows.filter((t) => t.boundingBox).length,
-        sample_text: text.slice(0, 800),
-        error: payload.error?.message,
+        exact_rows: text.trim() === "AZURE OCR TEST 123\nInvoice total: 42.50 EUR\nJK-LLM-OCR 2026",
+        error: payload.error?.type,
       }),
     );
     process.exitCode = passed ? 0 : 1;

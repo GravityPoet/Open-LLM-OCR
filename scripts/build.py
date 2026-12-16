@@ -8,10 +8,11 @@ def archive(profile: str = "standard") -> bytes:
     info = json.loads((ROOT / 'info.json').read_bytes())
     if profile in ("azure", "mistral", "roboflowWorkflow", "openDocRouter"):
         info['identifier'] += '.' + profile
-        info['name'] = 'Open-LLM-OCR · ' + {'azure':'微软 OCR','mistral':'Mistral OCR','roboflowWorkflow':'Roboflow OCR','openDocRouter':'OpenDocRouter OCR'}[profile]
-        info['summary'] = {'azure':'Azure Document Intelligence Read','mistral':'Mistral OCR 4.1 与最新模型','roboflowWorkflow':'Roboflow OCR · GLM-OCR / PP-OCR / Qwen','openDocRouter':'OpenDocRouter OCR · ocria-1'}.get(profile, info['summary'])
+        # Preserve the legacy suffix so Bob upgrades the existing slim plugin.
+        info['name'] = 'Open-LLM-OCR · ' + {'azure':'微软 OCR','mistral':'Mistral OCR','roboflowWorkflow':'Roboflow OCR','openDocRouter':'LlamaParse'}[profile]
+        info['summary'] = {'azure':'Azure Document Intelligence Read','mistral':'Mistral OCR 4.1 与最新模型','roboflowWorkflow':'Roboflow OCR · GLM-OCR / PP-OCR / Qwen','openDocRouter':'LlamaParse v2 · 图片与 PDF'}.get(profile, info['summary'])
         info.pop('appcast', None)
-        info['options'] = [dict(o) for o in info['options'] if o['identifier'] in (('cloudBaseUrl', 'cloudApiKey', 'requestTimeoutSec') if profile == 'azure' else ('cloudBaseUrl', 'cloudApiKey', 'mistralModel', 'cloudModel', 'requestTimeoutSec') if profile == 'mistral' else ('roboflowApiKey','roboflowModel','roboflowWorkflowId','requestTimeoutSec') if profile == 'roboflowWorkflow' else ('openDocRouterBaseUrl','openDocRouterApiKey','openDocRouterModel','openDocRouterMaxPages','requestTimeoutSec'))]
+        info['options'] = [dict(o) for o in info['options'] if o['identifier'] in (('cloudBaseUrl', 'cloudApiKey', 'requestTimeoutSec') if profile == 'azure' else ('cloudBaseUrl', 'cloudApiKey', 'mistralModel', 'cloudModel', 'requestTimeoutSec') if profile == 'mistral' else ('roboflowApiKey','roboflowModel','roboflowWorkflowId','requestTimeoutSec') if profile == 'roboflowWorkflow' else ('llamaParseApiKey','llamaParseTier','llamaParseCache','openDocRouterMaxPages','requestTimeoutSec'))]
         for option in info['options']:
             if option['identifier'] == 'cloudBaseUrl':
                 option.update(title='Azure Endpoint' if profile == 'azure' else 'Mistral Endpoint', defaultValue=option['defaultValue'] if profile == 'azure' else 'https://api.mistral.ai/v1', desc='当前服务的接口地址。')
@@ -22,8 +23,6 @@ def archive(profile: str = "standard") -> bytes:
             if profile == 'mistral' and option['identifier'] == 'cloudModel':
                 option.update(title='自定义 Mistral 模型', defaultValue='', desc='仅选择“自定义”时填写 Mistral 模型 ID。')
                 option['textConfig'] = {'type': 'visible', 'placeholderText': 'Mistral 自定义模型 ID'}
-            if profile == 'openDocRouter' and option['identifier'] == 'openDocRouterBaseUrl':
-                option.update(title='OpenDocRouter Endpoint', desc='固定使用 /v1/parse。')
     buf = io.BytesIO()
     files = [ROOT/'main.js', ROOT/'info.json', ROOT/'ocr-sample.png', *sorted((ROOT/'lib').glob('*.js'))]
     with zipfile.ZipFile(buf, 'w', compression=zipfile.ZIP_DEFLATED, compresslevel=9) as z:
@@ -37,7 +36,7 @@ def archive(profile: str = "standard") -> bytes:
 
 def main() -> None:
     parser=argparse.ArgumentParser();parser.add_argument('--check',action='store_true');args=parser.parse_args()
-    for profile,name in (('standard','Open-LLM-OCR.bobplugin'),('azure','Open-LLM-OCR-Azure.bobplugin'),('mistral','Open-LLM-OCR-Mistral.bobplugin'),('roboflowWorkflow','Open-LLM-OCR-Roboflow-Workflow.bobplugin'),('openDocRouter','Open-LLM-OCR-OpenDocRouter.bobplugin')):
+    for profile,name in (('standard','Open-LLM-OCR.bobplugin'),('azure','Open-LLM-OCR-Azure.bobplugin'),('mistral','Open-LLM-OCR-Mistral.bobplugin'),('roboflowWorkflow','Open-LLM-OCR-Roboflow-Workflow.bobplugin'),('openDocRouter','Open-LLM-OCR-LlamaParse.bobplugin')):
         p=ROOT/name;data=archive(profile)
         if args.check:
             if not p.is_file() or p.read_bytes()!=data: raise SystemExit('Archive does not match source: '+name)

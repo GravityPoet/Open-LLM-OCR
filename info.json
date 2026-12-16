@@ -1,9 +1,9 @@
 {
   "identifier": "io.github.gravitypoet.jk.llm.ocr",
-  "version": "0.6.8",
+  "version": "0.7.0",
   "category": "ocr",
   "name": "Open-LLM-OCR (Local + Cloud)",
-  "summary": "本地、视觉模型、微软、Mistral、Roboflow 与 OpenDocRouter OCR。",
+  "summary": "本地、视觉模型、微软、Mistral、Roboflow 与 LlamaParse。",
   "icon": "",
   "author": "Open-LLM-OCR Contributors",
   "homepage": "https://github.com/GravityPoet/Open-LLM-OCR",
@@ -18,9 +18,9 @@
       "isKeyOption": true,
       "menuValues": [
         {
-          "title": "OpenDocRouter OCR",
+          "title": "LlamaParse",
           "value": "openDocRouter",
-          "defaultPluginName": "Open-LLM-OCR · OpenDocRouter"
+          "defaultPluginName": "Open-LLM-OCR · LlamaParse"
         },
         {
           "title": "Roboflow OCR",
@@ -51,44 +51,46 @@
       "desc": "只调用当前选中的一个服务；未自定义服务名称时显示当前供应商提示名，手动改名会保留。"
     },
     {
-      "identifier": "openDocRouterBaseUrl",
+      "identifier": "llamaParseApiKey",
       "type": "text",
-      "title": "① OpenDocRouter · 接口地址",
-      "defaultValue": "https://www.opendocrouter.ai",
-      "desc": "OpenDocRouter Parse API 地址。",
-      "textConfig": {
-        "type": "visible",
-        "placeholderText": "https://www.opendocrouter.ai"
-      }
-    },
-    {
-      "identifier": "openDocRouterApiKey",
-      "type": "text",
-      "title": "① OpenDocRouter · API Key",
+      "title": "① LlamaParse · Llama Cloud API Key",
       "defaultValue": "",
-      "desc": "仅 OpenDocRouter 使用。",
+      "desc": "使用新平台密钥，不是兑换码或旧密钥。文件上传到 Llama Cloud，原文件保留 48 小时。",
       "textConfig": {
         "type": "secure",
-        "placeholderText": "API Key"
+        "placeholderText": "Llama Cloud API Key"
       }
     },
     {
-      "identifier": "openDocRouterModel",
-      "type": "text",
-      "title": "① OpenDocRouter · 模型",
-      "defaultValue": "llamaindex/ocria-1",
-      "desc": "默认使用 ocria-1；可按 OpenDocRouter 模型列表替换。",
-      "textConfig": {
-        "type": "visible",
-        "placeholderText": "llamaindex/ocria-1"
-      }
+      "identifier": "llamaParseTier",
+      "type": "menu",
+      "title": "① LlamaParse · 解析档位",
+      "defaultValue": "cost_effective",
+      "menuValues": [
+        { "title": "快速 · 简单文字", "value": "fast" },
+        { "title": "均衡 · 日常截图（默认）", "value": "cost_effective" },
+        { "title": "精细 · 扫描件、多栏、表格", "value": "agentic" },
+        { "title": "高精度 · 复杂文档", "value": "agentic_plus" }
+      ],
+      "desc": "档位影响等待时间和费用。只提交一次，不自动升档。"
+    },
+    {
+      "identifier": "llamaParseCache",
+      "type": "menu",
+      "title": "① LlamaParse · 重复解析",
+      "defaultValue": "fresh",
+      "menuValues": [
+        { "title": "每次重新解析（默认）", "value": "fresh" },
+        { "title": "允许复用 48 小时内的结果", "value": "reuse" }
+      ],
+      "desc": "相同文件和参数可复用，仍需上传原件。重新解析不等于云端零留存。"
     },
     {
       "identifier": "openDocRouterMaxPages",
       "type": "text",
-      "title": "① OpenDocRouter · 最大页数",
+      "title": "① LlamaParse · PDF 最大页数",
       "defaultValue": "50",
-      "desc": "1–200；请求使用 sync、cache=false，并启用布局坐标以支持原图翻译。",
+      "desc": "1–200 整数，从第一页起解析。普通截图不需要设置。",
       "textConfig": {
         "type": "visible"
       }
@@ -275,14 +277,14 @@
     {
       "identifier": "haikuSpeed",
       "type": "menu",
-      "title": "③ OpenRouter · Haiku 5.5 速度",
+      "title": "③ 视觉大模型专用 · 识别速度",
       "defaultValue": "balanced",
       "menuValues": [
-        { "title": "均衡 · 低思考（默认）", "value": "balanced" },
-        { "title": "极速 · 关闭思考，优先低延迟", "value": "fast" },
-        { "title": "高精度 · 模型默认思考", "value": "quality" }
+        { "title": "均衡 · 按模型适配（默认）", "value": "balanced" },
+        { "title": "快速 · 优先低延迟", "value": "fast" },
+        { "title": "跟随模型 · 不调节思考", "value": "quality" }
       ],
-      "desc": "仅对 OpenRouter 的 Claude Haiku 5.5、Chat 接口和内置指令生效。不改图像细节；极速可能影响复杂排版和路由费用。"
+      "desc": "仅为已适配的模型与协议调整思考，Ember 1.1 最低用 low。自定义指令或未知模型跟随服务商；不降低图像清晰度。"
     },
     {
       "identifier": "cloudPrompt",

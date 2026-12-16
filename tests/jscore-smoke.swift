@@ -47,13 +47,25 @@ service.ocr({image:png},function(p){check(p.result.texts[0].text==='OCR 123');})
 $option={serviceMode:'roboflow',roboflowApiKey:'fixture-key',roboflowModel:'pp-ocr-medium'};
 $http.request=function(r){r.handler({response:{statusCode:200},data:JSON.parse(ppLayoutFixture)});};
 service.ocr({image:png},function(p){var text=p.result.texts.map(function(line){return line.text;}).join('\n');check(text.indexOf('\n    # keep indentation\n    return a - b')>=0);check(text.replace(/\s/g,'')===JSON.parse(ppLayoutFixture).result.replace(/\s/g,''));check(!!p.result.texts.filter(function(line){return line.text.indexOf('# keep indentation')>=0;})[0].boundingBox);});
-$option={serviceMode:'openDocRouter',openDocRouterApiKey:'fixture-key',openDocRouterModel:'anthropic/claude-haiku-5-5'};
-$http.request=function(r){check(r.body.mode==='sync'&&r.body.cache===false&&r.body.layout===true);r.handler({response:{statusCode:200},data:JSON.parse(openDocFixture)});};
+$option={serviceMode:'openDocRouter',openDocRouterApiKey:'legacy',llamaParseApiKey:'fixture-key'};
+var job={id:'job-1',status:'COMPLETED'},uploads=0,reads=0;
+var view={markdown:{pages:[{page_number:1,markdown:JSON.parse(openDocFixture).pages[0].markdown}]}};
+$http.request=function(r){
+  if(r.method==='POST') {
+    uploads++;check(r.files[0].data===png&&r.files[0].name==='file'&&JSON.parse(r.body.configuration).disable_cache===true);
+    r.handler({response:{statusCode:200},data:job});
+  } else {
+    reads++;check(r.header.Authorization==='Bearer fixture-key'&&r.url.indexOf('/job-1?expand=items,markdown')>0);
+    r.handler({response:{statusCode:200},data:Object.assign({job:job},view)});
+  }
+};
 service.ocr({image:png},function(p){var text=p.result.texts.map(function(line){return line.text;}).join('\n');check(!/<\/?(?:table|tr|td|th)\b|```/i.test(text));check(text.indexOf('\n    # keep indentation\n    return a - b')>=0);check(text.indexOf('名称\t数量\t金额\nAlpha-1\t2\t42.50\nBeta-2\t3\t18.00')>=0);});
-$http.request=function(r){check(service.bounding()===true);r.handler({response:{statusCode:200},data:{status:'completed',pages:[{status:'ok',markdown:'标题\n正文',layout:{status:'ok',width:100,height:100,elements:[{type:'title',lines:[0,0],boxes:[{x:.1,y:.1,w:.3,h:.1}]}]}}]}});};
+check(service.bounding()===true);
+view={items:{pages:[{page_number:1,page_width:100,page_height:100,items:[{type:'heading',value:'标题',bbox:[{x:10,y:10,w:30,h:10}]}]}]}};
 service.ocr({image:png},function(p){check(p.result.texts[0].boundingBox.points[0].x===.1);});
-$http.request=function(r){r.handler({response:{statusCode:200},data:{status:'completed',pages:[{status:'ok',markdown:'```html\n    <table><tr><td>code</td></tr></table>\n```'}]}});};
+view={markdown:{pages:[{page_number:1,markdown:'```html\n    <table><tr><td>code</td></tr></table>\n```'}]}};
 service.ocr({image:png},function(p){check(p.result.texts[0].text==='    <table><tr><td>code</td></tr></table>');});
+check(uploads===3&&reads===3);
 $option={serviceMode:'providerCloud',cloudBaseUrl:'https://openrouter.ai/api/v1',cloudApiKey:'fixture-key',cloudModel:'anthropic/claude-haiku-5.5'};
 var haikuCalls=0;
 $http.request=function(r){
@@ -72,7 +84,10 @@ service.ocr({image:png},function(p){
 });
 service.validate(function(p){check(p.result===true);});
 check(haikuCalls===3);
-if(passed!==51)throw Error('Expected 51 assertions; got '+passed);
+$option.cloudModel='meta/muse-ember-1.1';
+$http.request=function(r){check(r.body.reasoning.effort==='low'&&r.body.reasoning.enabled===undefined);r.handler({response:{statusCode:200},data:{output_text:'OCR 123'}});};
+service.validate(function(p){check(p.result===true);});
+if(passed!==59)throw Error('Expected 59 assertions; got '+passed);
 """#)
 if failed {exit(1)}
-print("JavaScriptCore 通过：模型协议、Azure、Mistral、本地、Roboflow、DeepSeek、Haiku 速度与结构化排版、PP-OCR 与 OpenDocRouter 坐标、表格与代码保真，共 51 项。")
+print("JavaScriptCore 通过：模型协议、Azure、Mistral、本地、Roboflow、DeepSeek、Haiku、Ember、PP-OCR、LlamaParse 上传与坐标、表格与代码保真，共 59 项。")
