@@ -16,6 +16,8 @@ const p = load(
         body = new FormData();
         for (const [key, value] of Object.entries(r.body)) body.append(key, value);
         for (const f of r.files) body.append(f.name, new Blob([f.data.bytes], {type: f['content-type']}), f.filename);
+      } else if (r.body instanceof Data) {
+        body = r.body.bytes;
       } else if (r.body) body = JSON.stringify(r.body);
       fetch(r.url, {
         method: r.method,

@@ -1,5 +1,11 @@
 # Open-LLM-OCR
 
+## 0.7.2 开发版 · LlamaParse 上传与档位
+
+Bob 1.22 的混合表单请求曾出现 HTTP 400：服务端收不到 `configuration`。现在将配置文本和原始文件一次编码为 multipart，使用一个 POST，不通过失败重试切换上传方式。档位显示官方英文名：日常图文、扫描件和表格可选 **Agentic**，保存后该服务固定使用此档；不是 Agentic Plus。不同服务的设置独立。
+
+[Parse v2](https://developers.llamaindex.ai/llamaparse/parse/guides/migration-v1-to-v2/) 根据解析档位自动选模型；插件使用该档的 `latest` 版本。要指定 Claude、Gemini 或 Ember，请另选「视觉大模型 API」并使用对应平台的密钥。LlamaParse 报错时区分上传和结果查询，并提取脱敏的 [detail](https://developers.llamaindex.ai/llamaparse/general/troubleshooting/)，不重发失败的上传。
+
 ## 0.7.0 开发版 · LlamaParse 与按模型调速
 
 **从 OpenDocRouter 升级需要新密钥。** 旧服务选项对应 LlamaParse，不沿用旧密钥、模型或自定义地址。尚未取得新密钥时，先保留旧安装包，或选用其他已配置的服务。发布前，Releases 与自动更新仍指向上一个公开版本。

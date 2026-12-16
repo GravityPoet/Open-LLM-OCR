@@ -10,7 +10,23 @@ const parse = data => load().module('llamaparse').parse(data);
 const body = rows => rows.map(r => r.text).join('\n');
 const box = { x: 100, y: 25, w: 300, h: 40 };
 
-test('v2 uses a single native file upload, no Base64 copy, then bounded same-origin reads', () => {
+// Decode the actual bytes from Bob's $data shim rather than constructing a
+// second multipart body in the test, which could mask a missing form field.
+async function decodeUpload(post, image, name = 'capture.png', mime = 'image/png') {
+  assert.equal(post.files, undefined);
+  assert.ok(post.body instanceof Data);
+  assert.match(post.header['Content-Type'], /^multipart\/form-data; boundary=/);
+  const form = await new Response(post.body.bytes, {headers:{'Content-Type':post.header['Content-Type']}}).formData();
+  assert.deepEqual([...form.keys()], ['configuration','file']);
+  const file = form.get('file');
+  assert.equal(file.name, name);
+  assert.equal(file.type, mime);
+  assert.deepEqual(Buffer.from(await file.arrayBuffer()), image.bytes);
+  assert.equal(typeof form.get('configuration'), 'string');
+  return JSON.parse(form.get('configuration'));
+}
+
+test('v2 uses a single native file upload, no Base64 copy, then bounded same-origin reads', async () => {
   const p = load(service), q = query();
   q.value.image.toBase64 = () => { throw Error('unnecessary encoding'); };
   p.ocr(q.value, q.done);
@@ -18,20 +34,14 @@ test('v2 uses a single native file upload, no Base64 copy, then bounded same-ori
   assert.equal(post.url, api + '/upload');
   assert.equal(post.method, 'POST');
   assert.equal(post.header.Authorization, 'Bearer fixture-key');
-  assert.equal(post.header['Content-Type'], undefined);
-  assert.deepEqual(Object.keys(post.body), ['configuration']);
-  assert.deepEqual(JSON.parse(post.body.configuration), { tier:'cost_effective', version:'latest', disable_cache:true });
-  assert.equal(post.files.length, 1);
-  assert.equal(post.files[0].data, q.value.image);
-  assert.equal(post.files[0].name, 'file');
-  assert.equal(post.files[0].filename, 'capture.png');
-  assert.equal(post.files[0]['content-type'], 'image/png');
+  assert.deepEqual(await decodeUpload(post,q.value.image),{tier:'cost_effective',version:'latest',disable_cache:true});
   post.handler(ok({ ...job, status:'PENDING', url:'https://untrusted.example/' }));
   post.handler(ok(job));
   p.advance(350);
   const get = p.requests[1];
   assert.equal(get.url, api + '/job-1?expand=items,markdown');
   assert.equal(get.header.Authorization, 'Bearer fixture-key');
+  assert.equal(get.header['Content-Type'],undefined);
   assert.equal(get.body, undefined);
   assert.ok(get.timeout < post.timeout);
   get.handler(ok({ job:{ ...job, status:'RUNNING' } }));
@@ -69,29 +79,41 @@ test('legacy selections and slim package use only a new secure key and never inh
   }
 });
 
-test('only explicit reuse can opt in to cached processing', () => {
+test('Agentic validation includes the exact built-in sample and the JSON configuration together', async () => {
+  const p=load({...service,llamaParseTier:'agentic'});
+  p.validate(()=>{});
+  assert.equal(p.requests.length,1);
+  const image=new Data(require('node:fs').readFileSync(require.resolve('../ocr-sample.png')));
+  assert.deepEqual(await decodeUpload(p.requests[0],image),{
+    tier:'agentic',version:'latest',disable_cache:true,processing_options:{ocr_parameters:{languages:['en']}},
+  });
+  assert.equal(info.options.find(o=>o.identifier==='llamaParseTier').menuValues.find(v=>v.value==='agentic').title.includes('Agentic ·'),true);
+  p.requests[0].handler(ok({detail:'configuration field is required for multipart requests.'},400));
+  assert.equal(p.requests.length,1);
+});
+
+test('only explicit reuse can opt in to cached processing', async () => {
   for (const policy of ['fresh','reuse','bad']) {
     const p=load({...service,llamaParseCache:policy}),q=query(); p.ocr(q.value,q.done);
-    assert.equal(JSON.parse(p.requests[0].body.configuration).disable_cache,policy!=='reuse');
+    assert.equal((await decodeUpload(p.requests[0],q.value.image)).disable_cache,policy!=='reuse');
   }
 });
 
-test('explicit language hints map both Chinese scripts and preserve automatic detection', () => {
+test('explicit language hints map both Chinese scripts and preserve automatic detection', async () => {
   for (const [from,expected] of [['auto',undefined],['zh-Hans',['ch_sim','en']],['zh-Hant',['ch_tra','en']],['ja',['ja','en']],['en',['en']]]) {
     const p=load(service),q=query();q.value.from=from;p.ocr(q.value,q.done);
-    const config=JSON.parse(p.requests[0].body.configuration);
+    const config=await decodeUpload(p.requests[0],q.value.image);
     assert.deepEqual(config.processing_options?.ocr_parameters.languages,expected);
   }
 });
 
-test('PDF page range is nested; every tier keeps original file and MIME', () => {
+test('PDF page range is nested; every tier keeps original file and MIME', async () => {
   for (const tier of ['fast','cost_effective','agentic','agentic_plus']) {
     const p = load({ ...service, llamaParseTier:tier, openDocRouterMaxPages:'12' });
     const q = query(new Data('%PDF-1.7\nfixture')); p.ocr(q.value,q.done);
     const r = p.requests[0];
-    assert.equal(r.files[0]['content-type'], 'application/pdf');
-    assert.equal(r.files[0].data, q.value.image);
-    assert.deepEqual(JSON.parse(r.body.configuration), { tier, version:'latest', disable_cache:true, page_ranges:{max_pages:12} });
+    assert.deepEqual(await decodeUpload(r,q.value.image,'capture.pdf','application/pdf'),
+      {tier,version:'latest',disable_cache:true,page_ranges:{max_pages:12}});
   }
 });
 
@@ -107,12 +129,12 @@ test('bad tier, page limits, oversized input and invalid file fail before submis
   }
 });
 
-test('host without length/readUInt8 uses one size fallback, still uploads original bytes', () => {
+test('host without length/readUInt8 uses one size fallback, still uploads original bytes', async () => {
   const p=load(service),q=query(),img=q.value.image;
   Object.defineProperty(img,'length',{value:undefined}); img.readUInt8=undefined;
   let encoded=0; img.toBase64=()=>{encoded++;return img.bytes.toString('base64');};
   p.ocr(q.value,q.done);
-  assert.equal(encoded,1); assert.equal(p.requests[0].files[0].data,img);
+  assert.equal(encoded,1); await decodeUpload(p.requests[0],img);
 });
 
 test('page unit boxes, reading order, nested regions, literal text, table cells and code survive once', () => {
@@ -194,5 +216,26 @@ test('validation waits for parsed sample, not upload success or a job ID', () =>
     p.requests[0].handler(ok(job)); assert.equal(answers.length,0);
     p.requests[1].handler(ok({job,items:{pages:[page([{type:'text',value}])]}}));
     assert.equal(answers.length,1); assert.equal(answers[0].result,value===exact);
+  }
+});
+
+test('LlamaParse upload error detail is surfaced without revealing the API key', () => {
+  const p=load({...service,llamaParseApiKey:'fixture-secret-value'}),q=query();p.ocr(q.value,q.done);
+  p.requests[0].handler(ok({detail:'File must have a filename. fixture-secret-value'},400));
+  assert.equal(q.completions[0].error.type,'api');
+  assert.match(q.completions[0].error.message,/File must have a filename/);
+  assert.match(q.completions[0].error.message,/上传失败（HTTP 400）/);
+  assert.doesNotMatch(JSON.stringify(q.completions),/fixture-secret-value/);
+});
+
+test('LlamaParse validation arrays and raw errors omit rejected inputs, credentials and URLs', () => {
+  const detail=[{msg:'Invalid project: https://example.org/path?key=hidden-value',input:'hidden-input'}];
+  for (const response of [ok({detail},422),ok(JSON.stringify({detail}),400),
+    {...ok(null,400),rawData:new Data(JSON.stringify({detail}))}]) {
+    const p=load(service),q=query();p.ocr(q.value,q.done);
+    p.requests[0].handler(ok(job));p.requests[1].handler(response);
+    assert.match(q.completions[0].error.message,/查询失败.*Invalid project/);
+    assert.doesNotMatch(JSON.stringify(q.completions),/example\.org|hidden-value|hidden-input/);
+    assert.equal(p.requests.length,2);
   }
 });

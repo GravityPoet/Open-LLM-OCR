@@ -1,6 +1,6 @@
 {
   "identifier": "io.github.gravitypoet.jk.llm.ocr",
-  "version": "0.7.0",
+  "version": "0.7.2",
   "category": "ocr",
   "name": "Open-LLM-OCR (Local + Cloud)",
   "summary": "本地、视觉模型、微软、Mistral、Roboflow 与 LlamaParse。",
@@ -67,12 +67,12 @@
       "title": "① LlamaParse · 解析档位",
       "defaultValue": "cost_effective",
       "menuValues": [
-        { "title": "快速 · 简单文字", "value": "fast" },
-        { "title": "均衡 · 日常截图（默认）", "value": "cost_effective" },
-        { "title": "精细 · 扫描件、多栏、表格", "value": "agentic" },
-        { "title": "高精度 · 复杂文档", "value": "agentic_plus" }
+        { "title": "Fast · 简单文字", "value": "fast" },
+        { "title": "Cost Effective · 日常截图（默认）", "value": "cost_effective" },
+        { "title": "Agentic · 图文、扫描件与表格", "value": "agentic" },
+        { "title": "Agentic Plus · 复杂文档", "value": "agentic_plus" }
       ],
-      "desc": "档位影响等待时间和费用。只提交一次，不自动升档。"
+      "desc": "LlamaParse 按档位自动选模型，不能指定 Claude 或 Gemini。要手选模型，请切换至「视觉大模型 API」。"
     },
     {
       "identifier": "llamaParseCache",

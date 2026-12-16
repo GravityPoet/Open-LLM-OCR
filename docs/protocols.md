@@ -18,7 +18,7 @@
 
 Mistral 最新稳定 OCR 为 4.1；latest 可随官方更新，固定版本用于复现。插件请求 inline Markdown 表格，关闭图片 Base64 回传以缩小响应。不调用批处理、上传持久文件或生成额外批量任务。
 
-[LlamaParse REST v2](https://developers.llamaindex.ai/llamaparse/parse/guides/api-reference/) 使用固定 HTTPS 主机、`version: latest`、默认 `disable_cache: true`（可选复用）、默认 `tier: cost_effective`。插件侧上限 30 MiB，PDF 通过 `page_ranges.max_pages` 限定前 1–200 页。保留旧菜单值与页数设置，旧地址、模型和 Key 不发送。Bob 通过 [files](https://bobtranslate.com/plugin/api/http.html) 上传原始二进制；上传与退避轮询共享总超时，不重试 POST。Roboflow 统一入口默认选择 GLM-OCR；只有选择“自定义模型 / Workflow”才使用下方 ID。各平台不共用密钥。
+[LlamaParse REST v2](https://developers.llamaindex.ai/llamaparse/parse/guides/api-reference/) 使用固定 HTTPS 主机、`version: latest`、默认 `disable_cache: true`（可选复用）、默认 `tier: cost_effective`。插件侧上限 30 MiB，PDF 通过 `page_ranges.max_pages` 限定前 1–200 页。保留旧菜单值与页数设置，旧地址、模型和 Key 不发送。Bob 通过 [原始 $data 请求体](https://bobtranslate.com/plugin/api/http.html) 和 [appendData](https://bobtranslate.com/plugin/api/data.html) 将 JSON 字符串字段 `configuration` 与 `file` 二进制一起发送；上传与退避轮询共享总超时，不重试 POST。Roboflow 统一入口默认选择 GLM-OCR；只有选择“自定义模型 / Workflow”才使用下方 ID。各平台不共用密钥。
 
 Azure 图片坐标转换为 Bob 的 `[0,1]` 四点坐标，供原图翻译使用。Mistral OCR 4+ 使用 `include_blocks=true`。LlamaParse 按[结构化元素](https://developers.llamaindex.ai/llamaparse/parse/guides/response-format/)的阅读顺序保留原文、代码和表格，单页单框按 `page_width/page_height` 归一化，旋转、越界或多框不猜位置。无结构时逐页使用 Markdown。Roboflow PP-OCR 的预测框按行合并后输出带框文本。多页响应不把不同页坐标覆盖到同一截图。
 

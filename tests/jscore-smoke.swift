@@ -47,12 +47,16 @@ service.ocr({image:png},function(p){check(p.result.texts[0].text==='OCR 123');})
 $option={serviceMode:'roboflow',roboflowApiKey:'fixture-key',roboflowModel:'pp-ocr-medium'};
 $http.request=function(r){r.handler({response:{statusCode:200},data:JSON.parse(ppLayoutFixture)});};
 service.ocr({image:png},function(p){var text=p.result.texts.map(function(line){return line.text;}).join('\n');check(text.indexOf('\n    # keep indentation\n    return a - b')>=0);check(text.replace(/\s/g,'')===JSON.parse(ppLayoutFixture).result.replace(/\s/g,''));check(!!p.result.texts.filter(function(line){return line.text.indexOf('# keep indentation')>=0;})[0].boundingBox);});
-$option={serviceMode:'openDocRouter',openDocRouterApiKey:'legacy',llamaParseApiKey:'fixture-key'};
+$data.fromUTF8=function(value){return {parts:[value],appendData:function(data){this.parts.push(data);}};};
+$option={serviceMode:'openDocRouter',openDocRouterApiKey:'legacy',llamaParseApiKey:'fixture-key',llamaParseTier:'agentic'};
 var job={id:'job-1',status:'COMPLETED'},uploads=0,reads=0;
 var view={markdown:{pages:[{page_number:1,markdown:JSON.parse(openDocFixture).pages[0].markdown}]}};
 $http.request=function(r){
   if(r.method==='POST') {
-    uploads++;check(r.files[0].data===png&&r.files[0].name==='file'&&JSON.parse(r.body.configuration).disable_cache===true);
+    var boundary=r.header['Content-Type'].split('boundary=')[1],parts=r.body.parts;
+    uploads++;check(!r.files&&parts.length===3&&parts[1]===png&&parts[0].indexOf('--'+boundary+'\r\n')===0&&
+      parts[0].indexOf('name="configuration"\r\n\r\n{"tier":"agentic","version":"latest","disable_cache":true}')>=0&&
+      parts[0].indexOf('name="file"; filename="capture.png"')>=0&&parts[2].parts[0]==='\r\n--'+boundary+'--\r\n');
     r.handler({response:{statusCode:200},data:job});
   } else {
     reads++;check(r.header.Authorization==='Bearer fixture-key'&&r.url.indexOf('/job-1?expand=items,markdown')>0);
@@ -66,6 +70,8 @@ service.ocr({image:png},function(p){check(p.result.texts[0].boundingBox.points[0
 view={markdown:{pages:[{page_number:1,markdown:'```html\n    <table><tr><td>code</td></tr></table>\n```'}]}};
 service.ocr({image:png},function(p){check(p.result.texts[0].text==='    <table><tr><td>code</td></tr></table>');});
 check(uploads===3&&reads===3);
+$http.request=function(r){r.handler({response:{statusCode:400},data:{detail:'File must have a filename. fixture-key'}});};
+service.validate(function(p){check(p.result===false && /上传失败.*400.*filename/.test(p.error.message) && p.error.message.indexOf('fixture-key')<0);});
 $option={serviceMode:'providerCloud',cloudBaseUrl:'https://openrouter.ai/api/v1',cloudApiKey:'fixture-key',cloudModel:'anthropic/claude-haiku-5.5'};
 var haikuCalls=0;
 $http.request=function(r){
@@ -87,7 +93,7 @@ check(haikuCalls===3);
 $option.cloudModel='meta/muse-ember-1.1';
 $http.request=function(r){check(r.body.reasoning.effort==='low'&&r.body.reasoning.enabled===undefined);r.handler({response:{statusCode:200},data:{output_text:'OCR 123'}});};
 service.validate(function(p){check(p.result===true);});
-if(passed!==59)throw Error('Expected 59 assertions; got '+passed);
+if(passed!==60)throw Error('Expected 60 assertions; got '+passed);
 """#)
 if failed {exit(1)}
-print("JavaScriptCore 通过：模型协议、Azure、Mistral、本地、Roboflow、DeepSeek、Haiku、Ember、PP-OCR、LlamaParse 上传与坐标、表格与代码保真，共 59 项。")
+print("JavaScriptCore 通过：模型协议、Azure、Mistral、本地、Roboflow、DeepSeek、Haiku、Ember、PP-OCR、LlamaParse 上传、错误与坐标、表格与代码保真，共 60 项。")
