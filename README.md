@@ -1,21 +1,23 @@
 # Open-LLM-OCR
 
-## 0.7.5 开发版 · OpenRouter 原图保真与服务排序
+## [0.7.5](https://github.com/GravityPoet/Open-LLM-OCR/releases/tag/v0.7.5) · OpenRouter 原图保真与服务排序
+
+**OpenDocRouter 用户升级前请注意**：该入口已改为 LlamaParse，需新的 Llama Cloud API Key。其他服务不需要此密钥。标准包可在 Bob 中检查更新，精简包请手动更新。
 
 「翻译 → 服务 → 文本识别」和「OCR → 服务」是两套配置。使用 OpenRouter 时选 **① 视觉大模型 API**，填写 `https://openrouter.ai/api/v1`、该平台的密钥和图像模型 ID，例如 `meta/muse-ember-1.1`。推荐自动 / OpenAI Chat、高图像细节、原图保真、快速。仅安装新版不会把已保存的其他服务改成 OpenRouter。
 
 - 在 OpenRouter Chat / Responses 的内置保真模式下，使用 `regionInfos`，连续行在同一段内用单换行分隔，遇到真实空行才分区。避免把 Bob 1.22 的段间空行加在每两个菜单项之间。标准 `meta/muse-ember-1.1` Chat 还会要求模型返回逐行数组。不猜测替换标点，不虚构坐标。文本保真不等于还原字体、颜色和像素位置。
 - Ember 1.1 Chat 在均衡和快速保真模式下用低思考、低随机性，不返回多余的思考正文。快速档仍优先低延迟，不减清晰度、不额外发起推理；排队时间和模型输出仍可能波动。自定义指令保持不变。
 
-## 0.7.2 开发版 · LlamaParse 上传与档位
+### LlamaParse 上传与档位（含 0.7.2 的改进）
 
 Bob 1.22 的混合表单请求曾出现 HTTP 400：服务端收不到 `configuration`。现在将配置文本和原始文件一次编码为 multipart，使用一个 POST，不通过失败重试切换上传方式。档位显示官方英文名：日常图文、扫描件和表格可选 **Agentic**，保存后该服务固定使用此档；不是 Agentic Plus。不同服务的设置独立。
 
 [Parse v2](https://developers.llamaindex.ai/llamaparse/parse/guides/migration-v1-to-v2/) 根据解析档位自动选模型；插件使用该档的 `latest` 版本。要指定 Claude、Gemini 或 Ember，请另选「视觉大模型 API」并使用对应平台的密钥。LlamaParse 报错时区分上传和结果查询，并提取脱敏的 [detail](https://developers.llamaindex.ai/llamaparse/general/troubleshooting/)，不重发失败的上传。
 
-## 0.7.0 开发版 · LlamaParse 与按模型调速
+### LlamaParse 与按模型调速（含 0.7.0 的改进）
 
-**从 OpenDocRouter 升级需要新密钥。** 旧服务选项对应 LlamaParse，不沿用旧密钥、模型或自定义地址。尚未取得新密钥时，先保留旧安装包，或选用其他已配置的服务。发布前，Releases 与自动更新仍指向上一个公开版本。
+旧服务选项对应 LlamaParse，不沿用旧密钥、模型或自定义地址。尚未取得新密钥时，先保留旧安装包，或选用其他已配置的服务。
 
 - 日常截图默认均衡；纯文字可选快速，扫描件与多栏表格可选精细。保留原图，优先读取结构化文字、表格和坐标。每次只上传一次，不自动升档、重传或切换供应商。
 - 视觉模型使用通用「识别速度」菜单，保留原选择。内置指令下，Ember 1.1 在快速和均衡模式均使用 `low`，不发送关闭思考；「跟随模型」、自定义指令和未知模型不强设思考。OpenRouter 的低延迟路由只用于适配的快速模式，不保证实际耗时。
@@ -186,9 +188,9 @@ swift tests/jscore-smoke.swift .  # macOS JavaScriptCore
 
 ## English
 
-Development version 0.7.5 places Vision API first, followed by Roboflow, Microsoft, Mistral, Local and LlamaParse in both the menu and form. OpenRouter faithful mode keeps hard line breaks inside each block and separates blocks at blank rows. It does not invent bounding boxes. Existing custom prompts and saved service selections remain independent.
+Version 0.7.5 places Vision API first, followed by Roboflow, Microsoft, Mistral, Local and LlamaParse in both the menu and form. OpenRouter faithful mode keeps hard line breaks inside each block and separates blocks at blank rows. It does not invent bounding boxes. Existing custom prompts and saved service selections remain independent.
 
-Development version 0.7.0 replaces OpenDocRouter with LlamaParse v2. A **new Llama Cloud API key** is required; old credentials and endpoints are never forwarded. The default tier is `cost_effective`. Source uploads are retained for 48 hours; disabling cache does not guarantee deletion of results. The vision speed control now follows model capabilities; Ember 1.1 never receives a reasoning-disable flag. No automatic tier escalation or re-upload.
+Upgrading from OpenDocRouter to LlamaParse v2 requires a **new Llama Cloud API key**; old credentials and endpoints are never forwarded. The default tier is `cost_effective`. Source uploads are retained for 48 hours; disabling cache does not guarantee deletion of results. The vision speed control now follows model capabilities; Ember 1.1 never receives a reasoning-disable flag. No automatic tier escalation or re-upload.
 
 Version 0.6.8 defaults visual OCR to faithful rows. Reading mode asks the model to join soft wraps; structured mode sends one paragraph per row and splits regions at blank lines, without coordinates. With stock prompts on OpenRouter Haiku 5.5 Chat, balanced requests low effort, fast disables thinking and favors low latency, and quality keeps the provider default. No extra inference call. Real-world speed and layout depend on the provider and Bob.
 

@@ -2,6 +2,14 @@
   "identifier": "io.github.gravitypoet.jk.llm.ocr",
   "versions": [
     {
+      "version": "0.7.5",
+      "desc": "0.7.5：OpenRouter 原图保真改善清单合行与多余空行，Ember 1.1 按行识别，菜单与设置顺序统一。注意：OpenDocRouter 已更换为 LlamaParse，需新 Llama Cloud API Key，旧密钥不会转交。",
+      "sha256": "b5aa3f17aaabf35579f16c6ea51008c4ba13962b519701c5715b9f66073cbe27",
+      "url": "https://github.com/GravityPoet/Open-LLM-OCR/releases/download/v0.7.5/Open-LLM-OCR.bobplugin",
+      "minBobVersion": "1.20.0",
+      "timestamp": 1797700883577
+    },
+    {
       "version": "0.6.8",
       "desc": "0.6.8：通用视觉 OCR 默认逐行保真，修复多表格、Markdown 管道符、Unicode 换行和代码字面 HTML；Haiku 5.5 增加均衡、极速和高精度模式。",
       "sha256": "c3812181a78129eedcf3af7ebead02bf70f23364f37bfd4310e00d14082e1f6f",

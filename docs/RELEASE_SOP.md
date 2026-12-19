@@ -2,6 +2,8 @@
 
 此文件是仓库的发布步骤。普通提交与构建不创建 Release。
 
+发布目标为 `GravityPoet/Open-LLM-OCR` 的 `main`，无依赖的 Bob JavaScriptCore 插件，使用 Node.js 20+、npm、Python 3、Swift 和 GitHub CLI，无需 `npm ci`。不分发独立 macOS 应用，DMG、原生签名与 TCC 身份门禁不适用。默认从干净提交重建，用 `git show <tag>:<包名>` 核对字节。不依赖历史 Downloads 文件夹。已安装的旧构建和新包必须区分，不能只按版本号认定字节相同。
+
 1. 明确用户授权的版本，保持 `package.json` / `info.json` 一致；使用当前分支，核对远端与 tag 冲突。
 2. `npm run build`，再 `npm run verify` 与 macOS `swift tests/jscore-smoke.swift .`。保留真实业务验证的范围与用户明确豁免的验收项。
 3. 记录候选 commit、源码指纹和五种 `.bobplugin` 包的 SHA256，检查包中无凭据、配置、work 文件。
@@ -9,6 +11,8 @@
 5. 获授权发布时创建 `v<version>` annotated tag 和 Release，上传标准、Azure、Mistral、统一 Roboflow、LlamaParse 五个包及 SHA256 清单，下载后核对字节。0.7.0 起须提示旧用户改填新平台密钥，验证旧精简包 ID 不变。
 6. 公开下载确认成功后更新标准 `appcast.json` 的顶部版本、URL、SHA、identifier 和毫秒时间戳。精简包当前手动更新。
 7. 回读远端 SHA、CI、Release latest/draft/prerelease 和更新源。用旧标准包内 `info.json` 的 `appcast` 校验升级路径：identifier 不变、版本递增、最低 Bob 版本兼容，且下载 URL、SHA256 与公开包一致。已发布 tag 不移动，不覆盖旧资产来发布不同内容。
+
+标签推送后以实际 SHA 验证 `verify` 和 `jscore`，再运行 `gh release create <tag> <五包和 SHA256SUMS> --draft --verify-tag --target <SHA> --title <标题> --notes-file <双语说明>`。用已认证的 Release ID 核对草稿附件名、大小、digest 和正文。`gh release edit <tag> --draft=false --prerelease=false --latest` 后回读正式版并下载所有附件，在下载目录运行 `shasum -a 256 -c SHA256SUMS`。公开校验失败则保留旧更新源。
 
 回滚：源码可通过追加 revert 提交恢复；本机可重新安装对应旧包。已经公开下载的版本无法召回，应修正后递增版本。保留历史 Release 与更新源条目。
 
@@ -195,3 +199,9 @@
 - GitHub Release：<https://github.com/GravityPoet/Open-LLM-OCR/releases/tag/v0.6.8>；已发布且为 latest，包含标准、Azure、Mistral、统一 Roboflow、OpenDocRouter 五个包和 `SHA256SUMS`。标准包 SHA256：`c3812181a78129eedcf3af7ebead02bf70f23364f37bfd4310e00d14082e1f6f`。
 - 发布后从公开下载地址逐包核对大小、GitHub `sha256:` digest、SHA256、ZIP 完整性、版本 `0.6.8`、identifier、路径安全和无 symlink；公开 `appcast.json` 顶部已核对版本、identifier、Release URL 和 SHA256。
 - Bob 1.22.0 实机安装目录已确认 0.6.8，17 个文件与候选标准包逐字节一致；原 0.6.7 回退包和安装前快照保留。未使用真实密钥上传截图，真实云端 OCR 质量、最终窗口/剪贴板和速度仍不在本轮证据内。
+
+## 2026-12-20 · 0.7.5 发布记录
+
+- `v0.7.5` → `a2076eacb8d8cf1c4ccd3d776d383549ce5c371d`；标签 CI `50516897181` 两项成功。148 项 Node、10 项 Python、64 项 JavaScriptCore；五包与标签逐字节一致。Release `489291086` 已核对 latest、公开状态、双语说明、五包和 `SHA256SUMS` 全部公开下载、哈希、ZIP 与旧标识兼容性。标准包 SHA256：`b5aa3f17aaabf35579f16c6ea51008c4ba13962b519701c5715b9f66073cbe27`。
+- `ls -ld` 检查历史候选目录返回 `No such file or directory`；原下载副本已不在该路径，不能用作来源。改从标签和上版公开摘要验证，按上面的顺序从干净提交重建。保留先前 Bob 1.22 合成清单实测范围：两张卡片均为 15 行、无额外空行。安装实测包与发布包仅有一次局部变量更名差异，不声称安装目录重新比对。此次未上传新图片或调用付费识别。
+- 独立 OCR 测试前必须核对实际启用开关（不能只看选中行），单独确认并暂关该模式的自动复制，读回关闭后再提交；结束后恢复。翻译自动复制关闭不等于独立 OCR 自动复制关闭。清单验收同时记录非空行数、总行数和空行位置，以免漏掉段间多余空行。
