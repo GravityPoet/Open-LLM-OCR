@@ -29,9 +29,9 @@
 - 本机无运行中的 Paddle 模型服务、无 Docker CLI；本次未部署远端服务。Docker/完整模型推理需在对应目标环境验收。
 
 
-## OCR 设置布局（0.4.4）
+## OCR 设置布局（0.7.3）
 
-Bob schema 没有条件显示或折叠组。标准 OCR 插件按供应商连续排序：LlamaParse、Roboflow、云端视觉模型/微软/Mistral、本地；标题使用供应商编号帮助用户识别字段归属。精简包继续提供单供应商设置入口。
+Bob 的 [静态选项](https://bobtranslate.com/plugin/quickstart/info.html) 按视觉大模型、Roboflow、微软、Mistral、本地、LlamaParse 连续分组。新建标准服务默认视觉大模型，地址和模型只作占位，不会向默认第三方发送截图。旧的 `cloudBaseUrl` 与 `cloudApiKey` 按原配对读取；微软和 Mistral 增加各自的专用连接。只要填写了专用地址或密钥就不混用旧连接。精简包保留原来的标识和配置键。
 
 
 服务名称使用 Bob `isKeyOption` 的动态默认名称映射，手动改名会保留。`openDocRouter` 仅为已持久化的菜单值和精简包后缀，运行时解析为 `llamaParse`，旧密钥不参与鉴权。`haikuSpeed` 仅作存储键，实际由当前模型与协议选择参数。

@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { load, query, ok } = require('./helpers.cjs');
+const { load, query, ok, visibleText } = require('./helpers.cjs');
 const info = require('../info.json');
 const base = {
   serviceMode: 'providerCloud', cloudBaseUrl: 'https://openrouter.ai/api/v1',
@@ -25,14 +25,16 @@ function run(content, options = {}) {
   assert.equal(p.context.supportBoundingBox(), false);
   return { body: JSON.parse(JSON.stringify(r.body)), result: JSON.parse(JSON.stringify(q.completions[0].result)) };
 }
-const text = content => run(content).result.texts.map(t => t.text).join('\n');
+const text = content => visibleText(run(content).result);
 
 test('stock 0.6.7 prompt migrates to faithful rows, but a user instruction stays untouched', () => {
   const defaults = Object.fromEntries(info.options.map(o => [o.identifier, o.defaultValue]));
   assert.equal(defaults.cloudLayout, 'faithful');
   assert.equal(defaults.haikuSpeed, 'balanced');
   const body = run('原文', {cloudPrompt:stock067}).body;
-  assert.equal(body.messages[0].content, defaults.cloudPrompt);
+  assert.equal(body.messages[0].content, run('原文', {cloudPrompt:defaults.cloudPrompt}).body.messages[0].content);
+  assert.match(body.messages[0].content, /每个可见行.*重复行.*缩进/);
+  assert.equal(run('原文',{cloudBaseUrl:'https://example.org/v1',cloudPrompt:stock067}).body.messages[0].content, defaults.cloudPrompt);
   assert.match(defaults.cloudPrompt, /每个可见行|每一视觉行/);
   assert.match(defaults.cloudPrompt, /不合并/);
   assert.match(defaults.cloudPrompt, /重复行/);
@@ -50,7 +52,11 @@ test('stock 0.6.7 prompt migrates to faithful rows, but a user instruction stays
 test('faithful output keeps visual lines, tabs, repeated rows, blank lines and the exact order', () => {
   const data = '设置\r\n  服务\u2028  服务\u2029\n表头\t值\r成交\t10\u0085备注';
   const lines = ['设置', '  服务', '  服务', '', '表头\t值', '成交\t10', '备注'];
-  assert.deepEqual(run(data).result, {from:'en', texts:lines.map(text=>({text}))});
+  assert.deepEqual(run(data).result, {from:'en', regionInfos:[
+    {paragraphInfos:[{texts:[{text:lines.slice(0,3).join('\n')}]}]},
+    {paragraphInfos:[{texts:[{text:lines.slice(4).join('\n')}]}]},
+  ]});
+  assert.deepEqual(run(data,{cloudBaseUrl:'https://example.org/v1'}).result, {from:'en', texts:lines.map(text=>({text}))});
   assert.equal(text('合并 后 没有 证据'), '合并 后 没有 证据');
 });
 test('typed blocks retain their boundary, without doubling a supplied newline or exposing reasoning', () => {
@@ -137,6 +143,6 @@ test('bad layout or Haiku speed fails before sending; inactive service keeps its
   for (const options of [{cloudLayout:'invalid'},{haikuSpeed:'invalid'}]) {
     const p=load({...base,...options}),q=query(); p.ocr(q.value,q.done);
     assert.equal(p.requests.length,0); assert.equal(q.completions[0].error.type,'param');
-    assert.equal(p.module('config').read({...base,...options,serviceMode:'mistral'},info.identifier).layout,undefined);
+    assert.equal(p.module('config').read({...base,...options,serviceMode:'mistral',mistralApiKey:'fixture-mistral'},info.identifier).layout,undefined);
   }
 });

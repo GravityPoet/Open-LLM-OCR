@@ -15,14 +15,19 @@ def archive(profile: str = "standard") -> bytes:
         info['options'] = [dict(o) for o in info['options'] if o['identifier'] in (('cloudBaseUrl', 'cloudApiKey', 'requestTimeoutSec') if profile == 'azure' else ('cloudBaseUrl', 'cloudApiKey', 'mistralModel', 'cloudModel', 'requestTimeoutSec') if profile == 'mistral' else ('roboflowApiKey','roboflowModel','roboflowWorkflowId','requestTimeoutSec') if profile == 'roboflowWorkflow' else ('llamaParseApiKey','llamaParseTier','llamaParseCache','openDocRouterMaxPages','requestTimeoutSec'))]
         for option in info['options']:
             if option['identifier'] == 'cloudBaseUrl':
-                option.update(title='Azure Endpoint' if profile == 'azure' else 'Mistral Endpoint', defaultValue=option['defaultValue'] if profile == 'azure' else 'https://api.mistral.ai/v1', desc='当前服务的接口地址。')
+                option.update(title='Azure Endpoint' if profile == 'azure' else 'Mistral Endpoint', defaultValue='https://msft01.cognitiveservices.azure.com/' if profile == 'azure' else 'https://api.mistral.ai/v1', desc='当前服务的接口地址。')
                 option['textConfig'] = {'type': 'visible', 'placeholderText': option['defaultValue']}
             if option['identifier'] == 'cloudApiKey':
                 option.update(title='API Key', desc='填写当前服务的 API Key。')
-                if profile == 'mistral': option['textConfig'] = {'type': 'secure', 'placeholderText': 'Mistral API Key'}
+                option['textConfig'] = {'type': 'secure', 'placeholderText': 'Mistral API Key' if profile == 'mistral' else 'Azure 资源 Key（KEY1 或 KEY2）'}
             if profile == 'mistral' and option['identifier'] == 'cloudModel':
                 option.update(title='自定义 Mistral 模型', defaultValue='', desc='仅选择“自定义”时填写 Mistral 模型 ID。')
                 option['textConfig'] = {'type': 'visible', 'placeholderText': 'Mistral 自定义模型 ID'}
+            if option['title'][:1] in '①②③④⑤⑥':
+                option['title'] = option['title'][1:].lstrip()
+        if profile == 'mistral':
+            order = ['cloudBaseUrl', 'cloudApiKey', 'mistralModel', 'cloudModel', 'requestTimeoutSec']
+            info['options'].sort(key=lambda o: order.index(o['identifier']))
     buf = io.BytesIO()
     files = [ROOT/'main.js', ROOT/'info.json', ROOT/'ocr-sample.png', *sorted((ROOT/'lib').glob('*.js'))]
     with zipfile.ZipFile(buf, 'w', compression=zipfile.ZIP_DEFLATED, compresslevel=9) as z:

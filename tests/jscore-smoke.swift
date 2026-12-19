@@ -82,7 +82,8 @@ $http.request=function(r){
     {type:'text',text:'OCR\u2028123'}, {type:'text',text:'标题<table><tr><td>甲</td><td>2</td></tr></table>\n\n    end'}
   ]}}]}});
 };
-service.ocr({image:png},function(p){check(p.result.texts.map(function(t){return t.text;}).join('\n')==='OCR\n123\n标题\n甲\t2\n\n    end');});
+function visible(r){return r.regionInfos.map(function(region){return region.paragraphInfos.map(function(para){return para.texts[0].text;}).join('\n\n');}).join('\n\n');}
+service.ocr({image:png},function(p){check(visible(p.result)==='OCR\n123\n标题\n甲\t2\n\n    end');});
 $option.cloudLayout='structured';$option.haikuSpeed='fast';
 service.ocr({image:png},function(p){
   check(!p.result.texts && p.result.regionInfos.length===2 && !service.bounding());
@@ -93,7 +94,18 @@ check(haikuCalls===3);
 $option.cloudModel='meta/muse-ember-1.1';
 $http.request=function(r){check(r.body.reasoning.effort==='low'&&r.body.reasoning.enabled===undefined);r.handler({response:{statusCode:200},data:{output_text:'OCR 123'}});};
 service.validate(function(p){check(p.result===true);});
-if(passed!==60)throw Error('Expected 60 assertions; got '+passed);
+$option.cloudLayout='faithful';
+var original='文件\n    打开\n    打开\n\n名称\t数量\nA-1\t2\n\ndef f():\n    return 0';
+$http.request=function(r){
+  check(r.body.temperature===0 && r.body.reasoning.effort==='low' && r.body.reasoning.exclude===true && r.body.provider.sort==='latency');
+  check(r.body.response_format.json_schema.strict && r.body.response_format.json_schema.schema.properties.lines.type==='array');
+  r.handler({response:{statusCode:200},data:{choices:[{message:{content:JSON.stringify({lines:original.split('\n')})},finish_reason:'stop'}]}});
+};
+service.ocr({image:png},function(p){
+  check(!p.result.texts && visible(p.result)===original);
+  check(p.result.regionInfos.length===3 && p.result.regionInfos[0].paragraphInfos.length===1);
+});
+if(passed!==64)throw Error('Expected 64 assertions; got '+passed);
 """#)
 if failed {exit(1)}
-print("JavaScriptCore 通过：模型协议、Azure、Mistral、本地、Roboflow、DeepSeek、Haiku、Ember、PP-OCR、LlamaParse 上传、错误与坐标、表格与代码保真，共 60 项。")
+print("JavaScriptCore 通过：模型协议、Azure、Mistral、本地、Roboflow、DeepSeek、Haiku、Ember、PP-OCR、LlamaParse 上传、错误与坐标、表格与代码保真，共 64 项。")

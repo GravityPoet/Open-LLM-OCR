@@ -3,16 +3,18 @@ const assert = require("node:assert/strict");
 const info = require("../info.json");
 const { load, query } = require("./helpers.cjs");
 
-test("Microsoft backup defaults use a full resource URL and native Read model", () => {
+test("new visual forms do not prefill Microsoft credentials or a non-vision model; legacy Microsoft stays native", () => {
   const options = Object.fromEntries(
     info.options.map((option) => [option.identifier, option.defaultValue || ""]),
   );
-  assert.equal(options.cloudBaseUrl, "https://msft01.cognitiveservices.azure.com/");
-  assert.equal(options.cloudModel, "prebuilt-read");
-  assert.equal(options.serviceMode, "azure");
+  assert.equal(options.cloudBaseUrl, "");
+  assert.equal(options.cloudModel, "");
+  assert.equal(options.serviceMode, "providerCloud");
   assert.equal(options.cloudApiKey, "");
 
   options.serviceMode = "azure";
+  options.cloudBaseUrl = "https://msft01.cognitiveservices.azure.com/";
+  options.cloudModel = "prebuilt-read";
   options.cloudApiKey = "fixture-key";
   const before = JSON.stringify(options), p = load(options), q = query();
   p.ocr(q.value, q.done);

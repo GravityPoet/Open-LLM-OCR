@@ -1,6 +1,8 @@
 # 云端 OCR 配置
 
-见 [README](../README.md#配置) 与 [协议说明](protocols.md)。0.4.0 保留所有旧连接配置键，增加微软 Document Intelligence 与 Mistral 原生 OCR。
+见 [README](../README.md#配置) 与 [协议说明](protocols.md)。标准表单顺序为视觉大模型、Roboflow、微软、Mistral、本地、LlamaParse。
+
+OpenRouter 的内置保真模式以 `regionInfos` 传递多行结构；连续行在段内用单换行分隔，真实空行分区。在 Bob 1.22 的截图翻译中，旧版将每行声明为一个段落，导致 15 条连续清单显示成带 14 个空行的 29 行。手选「结构化排版」仍为逐行分段。智能阅读、自定义指令仍用原路径。标准 `meta/muse-ember-1.1` Chat 使用 [JSON Schema](https://openrouter.ai/docs/guides/features/structured-outputs) 请求字符串数组，不给未核实的网关或其他模型套用。Ember 1.1 Chat 的内置保真快速/均衡档额外设置 `temperature: 0`、`reasoning.exclude: true`；[不回传思考](https://openrouter.ai/docs/guides/best-practices/reasoning-tokens)不等于关闭思考或免计费。保留 `effort: low`，不降低图像细节，不限制输出长度，不重试生成请求。
 
 视觉大模型支持 Chat、Responses、Gemini 与 Claude；同一个 API Key 并不代表所有协议都可用。完整端点优先决定协议，根地址按协议补齐；代理路径与查询参数保留。不要把微软 Document Intelligence 的 Key 填给 Computer Vision。
 

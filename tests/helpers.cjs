@@ -158,4 +158,10 @@ const ok = (data, code = 200, headers = {}) => ({
   response: { statusCode: code, headers },
   data,
 });
-module.exports = { Data, load, query, ok, signal };
+function visibleText(r) {
+  if (r.texts) return r.texts.map(row => row.text).join('\n');
+  // Bob 1.22 screenshot translation inserted a blank between OCR paragraphs:
+  // 15 one-line paragraphs became 29 lines in the expanded source field.
+  return r.regionInfos.map(region => region.paragraphInfos.map(p => p.texts.map(t => t.text).join('\n')).join('\n\n')).join('\n\n');
+}
+module.exports = { Data, load, query, ok, signal, visibleText };

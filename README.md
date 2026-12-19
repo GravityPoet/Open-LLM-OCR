@@ -1,5 +1,12 @@
 # Open-LLM-OCR
 
+## 0.7.5 开发版 · OpenRouter 原图保真与服务排序
+
+「翻译 → 服务 → 文本识别」和「OCR → 服务」是两套配置。使用 OpenRouter 时选 **① 视觉大模型 API**，填写 `https://openrouter.ai/api/v1`、该平台的密钥和图像模型 ID，例如 `meta/muse-ember-1.1`。推荐自动 / OpenAI Chat、高图像细节、原图保真、快速。仅安装新版不会把已保存的其他服务改成 OpenRouter。
+
+- 在 OpenRouter Chat / Responses 的内置保真模式下，使用 `regionInfos`，连续行在同一段内用单换行分隔，遇到真实空行才分区。避免把 Bob 1.22 的段间空行加在每两个菜单项之间。标准 `meta/muse-ember-1.1` Chat 还会要求模型返回逐行数组。不猜测替换标点，不虚构坐标。文本保真不等于还原字体、颜色和像素位置。
+- Ember 1.1 Chat 在均衡和快速保真模式下用低思考、低随机性，不返回多余的思考正文。快速档仍优先低延迟，不减清晰度、不额外发起推理；排队时间和模型输出仍可能波动。自定义指令保持不变。
+
 ## 0.7.2 开发版 · LlamaParse 上传与档位
 
 Bob 1.22 的混合表单请求曾出现 HTTP 400：服务端收不到 `configuration`。现在将配置文本和原始文件一次编码为 multipart，使用一个 POST，不通过失败重试切换上传方式。档位显示官方英文名：日常图文、扫描件和表格可选 **Agentic**，保存后该服务固定使用此档；不是 Agentic Plus。不同服务的设置独立。
@@ -15,7 +22,7 @@ Bob 1.22 的混合表单请求曾出现 HTTP 400：服务端收不到 `configura
 
 ## 0.6.8 截图逐行与 Haiku 速度（Bob 1.20+）
 
-- 「翻译 → 服务 → 文本识别」和「OCR → 服务」是两套配置。选择“视觉大模型 API”，在第 ③ 组调整。默认**原图保真**要求逐行并保留缩进、空行、重复项；**智能阅读**仅要求合并文章段内软换行；**结构化排版**按空行分区、每行一段，向 Bob 返回 [regionInfos](https://bobtranslate.com/plugin/object/ocrresult.html)，不虚构坐标。连续空行在结构化模式下只代表一次分区。若模型已合行，不按空格猜拆。
+- 「翻译 → 服务 → 文本识别」和「OCR → 服务」是两套配置。选择“视觉大模型 API”。默认**原图保真**要求逐行并保留缩进、空行、重复项；**智能阅读**仅要求合并文章段内软换行；**结构化排版**按空行分区、每行一段，向 Bob 返回 [regionInfos](https://bobtranslate.com/plugin/object/ocrresult.html)，不虚构坐标。连续空行在结构化模式下只代表一次分区。若模型已合行，不按空格猜拆。
 - OpenRouter 标准 `/api/v1` Chat 接口 + `anthropic/claude-haiku-5.5` + 内置指令：**均衡**用 `reasoning.effort: low`；**极速**关闭思考并按低延迟排序；**高精度**不传思考或路由参数。只发一次请求，不降低清晰度、不改超时或工作区隐私策略。速度与识别质量须用同图实测，低延迟排序并不保证整图最快。[模型说明](https://openrouter.ai/docs/cookbook/evaluate-and-optimize/model-migrations/claude-5-5#claude-haiku-55) · [路由说明](https://openrouter.ai/docs/guides/routing/provider-selection)
 - 修复完整 HTML 表格移位、Markdown 表格误删段落空行和错误转换表外管道符。保留代码围栏内的字面标签；独立文本块之间补必要换行，识别 Unicode 行分隔符。自定义指令优先，结果不做表格格式转换；清空指令可恢复内置模板。旧版默认指令在请求时迁移，不改写用户配置。
 
@@ -98,7 +105,7 @@ Bob 图片识别插件：本地 PaddleOCR、视觉大模型、微软 Document In
 
 ## 当前服务与设置布局
 
-Bob 使用静态表单。先选择服务，再填写对应编号的字段：① LlamaParse，② Roboflow，③ 云端视觉模型/微软/Mistral，或本地服务。手动设置的服务名称不会自动改名；只调用当前选中的服务。只用一家时可选对应精简包。
+Bob 的供应商菜单和设置表单按同一顺序排列：① 视觉大模型 API、② Roboflow、③ 微软 Document Intelligence、④ Mistral OCR、⑤ 本地服务、⑥ LlamaParse，最后是通用超时。服务的自定义名称和已有选择保留。旧微软、Mistral 服务未填写新连接时仍读取原地址和密钥；改用新连接时请在对应组内填写，不要跨组混用。
 
 ## 配置
 
@@ -140,7 +147,7 @@ Computer Vision、Translator 与 Document Intelligence 是不同 API。Key 看�
 ### LlamaParse
 
 1. 从 [Llama Cloud](https://cloud.llamaindex.ai/) 获取 API Key。优惠码只在平台兑换，不是 API Key。不要把密钥写进脚本、截图或问题报告。
-2. 在「OCR → 服务」和「翻译 → 服务 → 文本识别」中，分别检查要用的服务；选择 LlamaParse，填入第 ① 组的新密钥。原图翻译还需单独选中该 OCR 服务。验证将发送内置样图，可能消耗额度。
+2. 在「OCR → 服务」和「翻译 → 服务 → 文本识别」中，分别检查要用的服务；选择 LlamaParse，填入第 ⑥ 组的新密钥。原图翻译还需单独选中该 OCR 服务。验证将发送内置样图，可能消耗额度。
 3. [档位](https://developers.llamaindex.ai/llamaparse/parse/guides/tiers/)：`fast` 简单文本、`cost_effective` 日常、`agentic` 多栏表格、`agentic_plus` 复杂文档。PDF 仅在宿主传入 PDF 数据时生效，默认最多前 50 页（1–200）。耗时长时可调高总超时；本地取消不代表云端撤销计费。
 
 上传到 `api.cloud.llamaindex.ai`。默认每次重新解析；启用「允许复用」后，48 小时内相同文件和配置可复用，仍需上传。**关闭复用不意味着零留存**。按[官方留存说明](https://developers.llamaindex.ai/llamaparse/general/data_retention/)，Parse 原文件保留 48 小时，任务结果期限未公布。敏感材料优先用本地服务。插件不会迁移旧平台历史文件或余额。
@@ -178,6 +185,8 @@ swift tests/jscore-smoke.swift .  # macOS JavaScriptCore
 `main.js` 只暴露 Bob 入口；`lib/` 按配置、生命周期、图片、结果与服务商分工。归档可重复构建，`--check` 比对源码与包字节。测试不使用真实凭据；`scripts/live-smoke.cjs` 只有在显式从 stdin 提供配置后才发送合成图片。
 
 ## English
+
+Development version 0.7.5 places Vision API first, followed by Roboflow, Microsoft, Mistral, Local and LlamaParse in both the menu and form. OpenRouter faithful mode keeps hard line breaks inside each block and separates blocks at blank rows. It does not invent bounding boxes. Existing custom prompts and saved service selections remain independent.
 
 Development version 0.7.0 replaces OpenDocRouter with LlamaParse v2. A **new Llama Cloud API key** is required; old credentials and endpoints are never forwarded. The default tier is `cost_effective`. Source uploads are retained for 48 hours; disabling cache does not guarantee deletion of results. The vision speed control now follows model capabilities; Ember 1.1 never receives a reasoning-disable flag. No automatic tier escalation or re-upload.
 
